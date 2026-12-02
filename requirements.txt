@@ -2,6 +2,7 @@
 langgraph
 langchain-core
 langchain-openai
+langchain-google-genai
 
 # ChromaDB and RAG
 chromadb

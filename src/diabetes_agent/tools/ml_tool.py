@@ -2,10 +2,13 @@ import os
 import json
 import joblib
 import pandas as pd
-
+from pathlib import Path
+from langchain_core.tools import tool
 # تحديد مسار الموديل نسبة لمكان الملف ده عشان ميحصلش FileNotFoundError عند باقي التيم
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = os.path.join(BASE_DIR, "diabetes_model.joblib")
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+MODEL_PATH = PROJECT_ROOT / "models" / "diabetes_model.joblib"
 
 # تحميل الموديل مرة واحدة بس وقت استدعاء الملف عشان السرعة
 try:
@@ -112,3 +115,29 @@ def predict_diabetes_risk(glucose: float, blood_pressure: float, bmi: float, age
             "error_type": "prediction_error",
             "message": f"An unexpected error occurred during prediction: {str(e)}"
         }, indent=2)
+
+
+@tool
+def diabetes_prediction_tool(
+    glucose: float,
+    blood_pressure: float,
+    bmi: float,
+    age: float
+) -> str:
+    """
+    Estimate diabetes-related risk using the existing ML model.
+
+    Required inputs:
+    - glucose: Plasma glucose in mg/dL.
+    - blood_pressure: Diastolic blood pressure in mm Hg.
+    - bmi: Body Mass Index.
+    - age: Age in years.
+
+    Returns a JSON string containing the prediction or an error.
+    """
+    return predict_diabetes_risk(
+        glucose=glucose,
+        blood_pressure=blood_pressure,
+        bmi=bmi,
+        age=age
+    )
