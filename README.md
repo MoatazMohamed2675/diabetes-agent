@@ -83,7 +83,7 @@ The workflow has a maximum of five iterations to prevent unnecessary tool execut
 | Python | Main programming language |
 | LangGraph | Agent workflow orchestration |
 | LangChain | LLM and tool integration |
-| OpenAI | Large Language Model |
+| Google_GEMINI | Large Language Model |
 | Scikit-learn | Machine Learning |
 | Pandas & NumPy | Data preprocessing and analysis |
 | ChromaDB | Vector database |
@@ -200,7 +200,6 @@ diabetes-agent/
 │   └── processed/
 │
 ├── notebooks/
-│   ├── eda.ipynb
 │   └── model_training.ipynb
 │
 ├── src/
@@ -244,7 +243,7 @@ Make sure you have the following installed:
 - Python 3.11
 - Git
 - Neo4j Desktop or a Neo4j server
-- An OpenAI API key
+- An GOOGLE_GEMINI API key
 
 ### 1. Clone the Repository
 
@@ -279,8 +278,8 @@ Create a `.env` file in the project root based on `.env.example`.
 Configure the required values:
 
 ```env
-OPENAI_API_KEY=your_api_key
-LLM_MODEL=gpt-4o-mini
+GOOGLE_API_KEY=your_api_key
+GEMINI_MODELL=gpt-4o-mini
 
 NEO4J_URI=bolt://localhost:7687
 NEO4J_USERNAME=neo4j
