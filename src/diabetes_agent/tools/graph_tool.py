@@ -37,7 +37,7 @@ QUERIES = {
         MATCH (s:Symptom)-[:SYMPTOM_OF]->(c:Entity) WHERE toLower(c.name) CONTAINS toLower($name)
         RETURN s.name AS symptom, s.source AS source""",
     "cautions_for": """
-        MATCH (x:Entity)-[r:MAY_INCREASE_RISK_OF|REQUIRES_MONITORING|APPLIES_TO]-(y:Entity)
+        MATCH (x:Entity)-[r:MAY_INCREASE_RISK_OF|REQUIRES_MONITORING|APPLIES_TO]->(y:Entity)
         WHERE toLower(x.name) CONTAINS toLower($name) OR toLower(y.name) CONTAINS toLower($name)
         RETURN x.name AS entity, type(r) AS relation, y.name AS other, x.note AS note, y.note AS other_note""",
 }

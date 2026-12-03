@@ -135,37 +135,59 @@ Main tasks:
 
 ### 3. Neo4j — Graph Database Tool
 
-The graph component represents diabetes-related concepts and their relationships.
+The graph stores diabetes-related concepts and how they relate to each other. It is built from the Egyptian *Clinical Practice Guidelines: Prevention or Delay of Type 2 Diabetes Mellitus (2024)*. The four symptom nodes are the only exception: they come from general medical knowledge and are tagged `source='general'`.
 
-Potential entities include:
-- Diabetes.
-- Symptoms.
-- Risk factors.
-- Medical conditions.
-- Screening tests.
-- Preventive measures.
+**Entities (node labels)**
 
-Example relationships:
+| Label | Examples |
+|---|---|
+| `Condition` | Prediabetes, Type 2 Diabetes, Cardiovascular Disease |
+| `RiskFactor` | BMI >= 35, Elevated HbA1c, History of GDM, Hypertension |
+| `Symptom` | Increased thirst, Frequent urination, Fatigue, Blurred vision |
+| `ScreeningTest` | FPG, 2-h OGTT, HbA1c, Vitamin B12 level |
+| `Intervention` / `Diet` | Intensive Lifestyle Program, Metformin, Mediterranean Diet, DASH Diet |
+| `Medication`, `Caution`, `RiskGroup` | Statins, Pioglitazone, Not for children/adolescents, High-Risk Group |
 
-```text
-Diabetes --HAS_SYMPTOM--> Increased Thirst
+**Main relationships:** `RISK_FACTOR_FOR`, `INDICATES`, `PROGRESSES_TO`, `SYMPTOM_OF`, `DETECTS`, `SCREENS_FOR`, `RECOMMENDED_FOR`, `PARTICULARLY_EFFECTIVE_FOR`, `INCLUDES`, `REQUIRES_MONITORING`, `MAY_INCREASE_RISK_OF`.
 
-Obesity --INCREASES_RISK_OF--> Type 2 Diabetes
+Size: 39 nodes and 56 relationships.
 
-HbA1c Test --USED_FOR_SCREENING--> Diabetes
-```
+**Agent tool:** `query_diabetes_graph(query_type, name)` in `src/diabetes_agent/tools/graph_tool.py`
+(LangChain wrapper: `graph_query_tool`).
 
-Main tasks:
-- Define graph entities and relationships.
-- Create nodes and edges.
-- Populate the database.
-- Write Cypher queries.
-- Expose graph query functions to the agent.
+The LLM only picks a `query_type` and an entity `name`. The Cypher queries are fixed and parameterized, so the model never writes Cypher.
 
-**Output:** Relevant entities and relationships retrieved from Neo4j.
+| `query_type` | Returns |
+|---|---|
+| `describe` | Details about an entity |
+| `neighbors` | Everything directly connected to an entity |
+| `interventions_for` | Preventive measures for a condition or risk factor |
+| `risk_factors_of` | Risk factors (with thresholds) for a condition |
+| `screening_for` | Screening tests and their ranges |
+| `symptoms_of` | Symptoms of a condition |
+| `cautions_for` | Cautions and monitoring linked to an entity |
 
----
+The tool always returns JSON with `status` (`ok`, `no_results` or `error`). Invalid inputs and Neo4j failures return an error JSON instead of raising, so the agent loop never crashes.
 
+#### Neo4j setup
+
+1. Create a free **AuraDB** instance at https://console.neo4j.io and download the credentials file (the password is shown only once).
+2. Copy `.env.example` to `.env` and fill in `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD` and `NEO4J_DATABASE` from that file. Never commit `.env`.
+3. Load the graph (safe to re-run):
+   ```bash
+   python neo4j/load_graph.py
+   ```
+   Expected output: `Done. 27 statements ran. Graph has 39 nodes and 56 relationships.`
+4. Test the tool on its own:
+   ```bash
+   python src/diabetes_agent/tools/graph_tool.py
+   pytest tests/test_graph_tool.py
+   ```
+5. To inspect the graph, open the instance in Aura, go to **Query**, and run:
+   ```cypher
+   MATCH (n)-[r]->(m) RETURN n, r, m
+   ```
+![Graph schema](docs/graph_schema.svg) 
 ## 🤖 Agent Workflow
 
 The LangGraph agent coordinates the three tools.
