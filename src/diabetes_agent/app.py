@@ -1,295 +1,227 @@
 
 import sys
 import json
+import logging
 from pathlib import Path
 
 import streamlit as st
 
 
 # =========================================================
-# 1. PROJECT IMPORTS
+# PROJECT PATH
 # =========================================================
 
-SRC_DIR = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+SRC_DIR = PROJECT_ROOT / "src"
 
-sys.path.insert(0, str(SRC_DIR))
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+
+# =========================================================
+# IMPORT AGENT
+# =========================================================
 
 from diabetes_agent.agent.agent import run_agent
 
 
 # =========================================================
-# 2. PAGE CONFIGURATION
+# LOGGING
+# =========================================================
+
+logger = logging.getLogger(__name__)
+
+
+# =========================================================
+# PAGE CONFIGURATION
 # =========================================================
 
 st.set_page_config(
-    page_title="Diabetes Assistant",
+    page_title="Diabetes Risk Assistant",
     page_icon="🩺",
-    layout="centered",
+    layout="wide",
+    initial_sidebar_state="expanded",
 )
 
 
 # =========================================================
-# 3. CUSTOM CSS
+# CUSTOM CSS
 # =========================================================
 
-st.markdown("""
-<style>
+st.markdown(
+    """
+    <style>
 
-/* =====================================
-   MAIN APPLICATION
-===================================== */
+    /* Main application */
 
-.stApp {
-    background-color: #FFFFFF !important;
-    color: #202123 !important;
-}
+    .stApp {
+        background-color: #ffffff;
+    }
 
-.block-container {
-    max-width: 850px;
-    padding-top: 2rem;
-    padding-bottom: 7rem;
-}
+    .main .block-container {
+        max-width: 1100px;
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+    }
 
-/* Main text */
+    /* Header */
 
-.stApp h1,
-.stApp h2,
-.stApp h3,
-.stApp h4 {
-    color: #202123 !important;
-}
+    .app-title {
+        font-size: 32px;
+        font-weight: 750;
+        color: #172033;
+        margin-bottom: 4px;
+    }
 
-.stApp p,
-.stApp li,
-.stApp label {
-    color: #343541 !important;
-}
+    .app-subtitle {
+        color: #64748b;
+        font-size: 15px;
+        margin-bottom: 25px;
+    }
 
-.subtitle {
-    color: #6B7280 !important;
-    font-size: 14px;
-}
+    /* Sidebar */
 
-/* =====================================
-   CHAT MESSAGES
-===================================== */
+    [data-testid="stSidebar"] {
+        background-color: #111827;
+    }
 
-/* AI message */
+    [data-testid="stSidebar"] * {
+        color: #ffffff;
+    }
 
-[data-testid="stChatMessage"]:has(
-    [data-testid="chatAvatarIcon-assistant"]
-) {
-    background-color: #F3F4F6 !important;
-    border: 1px solid #E5E7EB !important;
-    border-radius: 16px !important;
-    padding: 16px !important;
-    margin-bottom: 15px !important;
-}
+    [data-testid="stSidebar"] .stMarkdown p {
+        color: #d1d5db;
+    }
 
-/* User message */
+    [data-testid="stSidebar"] hr {
+        border-color: #374151;
+    }
 
-[data-testid="stChatMessage"]:has(
-    [data-testid="chatAvatarIcon-user"]
-) {
-    background-color: #E8F5EF !important;
-    border: 1px solid #C6E7D5 !important;
-    border-radius: 16px !important;
-    padding: 16px !important;
-    margin-bottom: 15px !important;
-}
+    [data-testid="stSidebar"] button {
+        background-color: #16a34a;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+    }
 
-/* Message text */
+    [data-testid="stSidebar"] button:hover {
+        background-color: #15803d;
+        color: white;
+    }
 
-[data-testid="stChatMessage"] p,
-[data-testid="stChatMessage"] li,
-[data-testid="stChatMessage"] strong {
-    color: #202123 !important;
-}
+    /* Chat messages */
 
-/* =====================================
-   CHAT INPUT
-===================================== */
+    [data-testid="stChatMessage"] {
+        border-radius: 14px;
+        padding: 15px;
+        margin-bottom: 14px;
+    }
 
-[data-testid="stChatInput"] {
-    background-color: #FFFFFF !important;
-    border: 1px solid #D1D5DB !important;
-    border-radius: 25px !important;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-}
+    [data-testid="stChatMessage"]:has(
+        [data-testid="chatAvatarIcon-user"]
+    ) {
+        background-color: #e8f5e9;
+    }
 
-[data-testid="stChatInput"] textarea {
-    color: #202123 !important;
-    -webkit-text-fill-color: #202123 !important;
-    caret-color: #10A37F !important;
-}
+    [data-testid="stChatMessage"]:has(
+        [data-testid="chatAvatarIcon-assistant"]
+    ) {
+        background-color: #f3f4f6;
+    }
 
-[data-testid="stChatInput"] textarea::placeholder {
-    color: #9CA3AF !important;
-    -webkit-text-fill-color: #9CA3AF !important;
-}
+    /* Chat input */
 
-/* =====================================
-   SIDEBAR
-===================================== */
+    [data-testid="stChatInput"] {
+        background-color: #ffffff;
+    }
 
-[data-testid="stSidebar"] {
-    background-color: #111111 !important;
-}
+    [data-testid="stChatInput"] textarea {
+        background-color: #ffffff;
+        color: #172033;
+        border-radius: 12px;
+    }
 
-[data-testid="stSidebar"] * {
-    color: #F9FAFB !important;
-}
+    /* Buttons */
 
-[data-testid="stSidebar"] h1,
-[data-testid="stSidebar"] h2,
-[data-testid="stSidebar"] h3 {
-    color: #FFFFFF !important;
-}
+    .stButton > button {
+        border-radius: 8px;
+        font-weight: 600;
+    }
 
-[data-testid="stSidebar"] p,
-[data-testid="stSidebar"] li,
-[data-testid="stSidebar"] span {
-    color: #D1D5DB !important;
-}
+    /* Metrics */
 
-[data-testid="stSidebar"] hr {
-    border-color: #383838 !important;
-}
+    [data-testid="stMetric"] {
+        background-color: #f8fafc;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 14px;
+    }
 
-/* =====================================
-   BUTTONS
-===================================== */
+    /* Expanders */
 
-.stButton button {
-    background-color: #10A37F !important;
-    color: #FFFFFF !important;
-    border: none !important;
-    border-radius: 10px !important;
-    padding: 10px 15px !important;
-}
+    [data-testid="stExpander"] {
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+    }
 
-.stButton button p {
-    color: #FFFFFF !important;
-}
+    /* Risk result */
 
-.stButton button:hover {
-    background-color: #0B8F6E !important;
-}
+    .risk-title {
+        color: #64748b;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.7px;
+        margin-bottom: 5px;
+    }
 
-/* =====================================
-   RESULT CARD
-===================================== */
+    .risk-value {
+        color: #172033;
+        font-size: 25px;
+        font-weight: 750;
+        margin-bottom: 15px;
+    }
 
-.result-card {
-    background-color: #F8FAFC !important;
-    border: 1px solid #E2E8F0 !important;
-    padding: 20px !important;
-    border-radius: 16px !important;
-    margin: 15px 0 !important;
-}
+    /* Section headings */
 
-.risk-title {
-    color: #64748B !important;
-    font-size: 13px !important;
-    font-weight: 600 !important;
-    letter-spacing: 1px;
-}
+    .section-heading {
+        color: #172033;
+        font-size: 19px;
+        font-weight: 700;
+        margin-top: 15px;
+        margin-bottom: 10px;
+    }
 
-.risk-value {
-    color: #111827 !important;
-    font-size: 28px !important;
-    font-weight: 700 !important;
-    margin: 8px 0 20px 0 !important;
-}
+    /* RAG */
 
-/* =====================================
-   METRICS
-===================================== */
+    .rag-source {
+        color: #475569;
+        font-size: 13px;
+    }
 
-[data-testid="stMetric"] {
-    background-color: #F8FAFC !important;
-    border: 1px solid #E5E7EB !important;
-    padding: 16px !important;
-    border-radius: 13px !important;
-}
-
-[data-testid="stMetricLabel"],
-[data-testid="stMetricLabel"] p {
-    color: #64748B !important;
-}
-
-[data-testid="stMetricValue"],
-[data-testid="stMetricValue"] div {
-    color: #111827 !important;
-}
-
-/* =====================================
-   PROGRESS
-===================================== */
-
-.stProgress > div > div > div {
-    background-color: #10A37F !important;
-}
-
-/* =====================================
-   ALERTS
-===================================== */
-
-[data-testid="stAlert"] {
-    background-color: #F3F4F6 !important;
-}
-
-[data-testid="stAlert"] p {
-    color: #202123 !important;
-}
-
-/* =====================================
-   DIVIDERS AND LINKS
-===================================== */
-
-hr {
-    border-color: #E5E7EB !important;
-}
-
-a {
-    color: #0B8F6E !important;
-}
-
-/* =====================================
-   HIDE STREAMLIT BRANDING
-===================================== */
-
-#MainMenu {
-    visibility: hidden;
-}
-
-footer {
-    visibility: hidden;
-}
-
-</style>
-""", unsafe_allow_html=True)
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 
 # =========================================================
-# 4. SESSION STATE
+# SESSION STATE
 # =========================================================
 
 if "messages" not in st.session_state:
-
     st.session_state.messages = [
         {
             "role": "assistant",
             "content": (
-                "Hello! 👋 I'm your **Diabetes Risk Assistant**.\n\n"
-                "I can help you understand your diabetes risk "
-                "using four health measurements:\n\n"
-                "- Glucose level\n"
-                "- Diastolic blood pressure\n"
-                "- BMI\n"
-                "- Age\n\n"
-                "You can provide all four measurements together "
-                "or tell me one at a time."
+                "Hello! 👋 I'm your Diabetes Risk Assessment "
+                "Assistant.\n\n"
+                "I can help you understand diabetes risk, "
+                "explore medical guidelines, and answer "
+                "questions using our diabetes knowledge base.\n\n"
+                "You can ask me about diabetes, or provide "
+                "your glucose, blood pressure, BMI, and age "
+                "to estimate your diabetes risk."
             ),
             "tools_used": [],
             "tool_results": [],
@@ -298,249 +230,446 @@ if "messages" not in st.session_state:
 
 
 # =========================================================
-# 5. RESULT DISPLAY FUNCTION
+# HELPER: PARSE TOOL RESULTS
 # =========================================================
 
-def get_input_value(inputs, possible_names):
+def parse_tool_result(raw_result):
+    """Convert a tool result from JSON string to dictionary."""
 
-    """
-    Get an input value while supporting different
-    possible key formats from the ML tool.
-    """
+    if isinstance(raw_result, dict):
+        return raw_result
+
+    if isinstance(raw_result, str):
+        try:
+            return json.loads(raw_result)
+        except (json.JSONDecodeError, TypeError):
+            return {
+                "status": "error",
+                "message": raw_result,
+            }
+
+    return {}
+
+
+# =========================================================
+# HELPER: GET INPUT VALUE
+# =========================================================
+
+
+def get_input_value(inputs, possible_names):
+    """Find a measurement regardless of key naming format."""
 
     if not isinstance(inputs, dict):
-        return "N/A"
+        return None
+
+    def normalize(key):
+        return str(key).lower().replace("_", "").replace(" ", "").replace("-", "")
 
     normalized = {
-        str(key).lower().replace("_", "").replace(" ", ""): value
+        normalize(key): value
         for key, value in inputs.items()
     }
 
     for name in possible_names:
-
-        key = name.lower().replace("_", "").replace(" ", "")
+        key = normalize(name)
 
         if key in normalized:
             return normalized[key]
 
-    return "N/A"
+    return None
 
+
+
+# =========================================================
+# DISPLAY ML TOOL RESULTS
+# =========================================================
 
 def display_tool_results(tool_results):
+    """Display diabetes ML prediction results."""
 
-    """
-    Display the structured output returned by the ML tool.
-    """
+    for item in tool_results:
 
-    for tool_result in tool_results:
-
-        if tool_result.get("tool_name") != "diabetes_prediction_tool":
+        if item.get("tool_name") != "diabetes_prediction_tool":
             continue
 
-        raw_result = tool_result.get("result")
+        result = parse_tool_result(item.get("result", {}))
 
-        try:
-
-            if isinstance(raw_result, str):
-                prediction = json.loads(raw_result)
-
-            elif isinstance(raw_result, dict):
-                prediction = raw_result
-
-            else:
-                continue
-
-        except (json.JSONDecodeError, TypeError):
-            st.warning(
-                "The prediction result could not be displayed."
-            )
-            continue
-
-        if prediction.get("status") != "success":
-
-            st.warning(
-                prediction.get(
+        if result.get("status") != "success":
+            st.error(
+                result.get(
                     "error",
-                    "The prediction could not be completed."
+                    result.get(
+                        "message",
+                        "Diabetes risk prediction could not be completed."
+                    ),
                 )
             )
             continue
 
-        # ---------------------------------------------
-        # EXTRACT RESULT
-        # ---------------------------------------------
+        st.markdown(
+            '<div class="section-heading">🩺 Diabetes Risk Assessment</div>',
+            unsafe_allow_html=True,
+        )
 
-        risk = prediction.get(
+        risk_category = result.get(
             "risk_category",
-            "Unavailable"
+            "Unknown"
         )
 
-        probability = float(
-            prediction.get(
-                "risk_probability_percent",
-                0
-            )
+        probability = result.get(
+            "risk_probability_percent"
         )
-
-        inputs = prediction.get(
-            "inputs_used",
-            {}
-        )
-
-        glucose = get_input_value(
-            inputs,
-            ["glucose"]
-        )
-
-        blood_pressure = get_input_value(
-            inputs,
-            ["blood_pressure", "bloodpressure", "bp"]
-        )
-
-        bmi = get_input_value(
-            inputs,
-            ["bmi"]
-        )
-
-        age = get_input_value(
-            inputs,
-            ["age"]
-        )
-
-        # ---------------------------------------------
-        # RISK RESULT
-        # ---------------------------------------------
-
-        st.divider()
-
-        st.markdown("## Your Risk Assessment")
-
-            # Risk category and probability
-        col1, col2 = st.columns(2)
-
-        with col1:
-            st.markdown("**RISK CATEGORY**")
-            st.subheader(risk)
-
-        with col2:
-            st.markdown("**ESTIMATED PROBABILITY**")
-            st.subheader(f"{probability:.2f}%")
-
-        # ---------------------------------------------
-        # PROGRESS BAR
-        # ---------------------------------------------
-
-        st.progress(
-            min(
-                max(probability / 100, 0.0),
-                1.0
-            )
-        )
-
-        # ---------------------------------------------
-        # MEASUREMENTS
-        # ---------------------------------------------
-
-        st.markdown("### Measurements Used")
 
         col1, col2 = st.columns(2)
 
         with col1:
-
-            st.metric(
-                "Glucose",
-                f"{glucose} mg/dL"
+            st.markdown(
+                '<div class="risk-title">RISK CATEGORY</div>',
+                unsafe_allow_html=True,
             )
 
-            st.metric(
-                "BMI",
-                bmi
+            st.markdown(
+                f'<div class="risk-value">{risk_category}</div>',
+                unsafe_allow_html=True,
             )
 
         with col2:
-
-            st.metric(
-                "Blood Pressure",
-                f"{blood_pressure} mm Hg"
+            st.markdown(
+                '<div class="risk-title">ESTIMATED PROBABILITY</div>',
+                unsafe_allow_html=True,
             )
 
-            st.metric(
-                "Age",
-                f"{age} years"
+            probability_display = (
+                f"{probability}%"
+                if probability is not None
+                else "N/A"
             )
 
-        st.caption(
-            "Educational estimate only. This is not a medical diagnosis."
-        )
+            st.markdown(
+                f'<div class="risk-value">{probability_display}</div>',
+                unsafe_allow_html=True,
+            )
 
+        if probability is not None:
+            st.progress(
+                max(0.0, min(1.0, float(probability) / 100))
+            )
 
-# =========================================================
-# 6. HEADER
-# =========================================================
+        inputs = result.get("inputs_used", {})
 
-st.title("🩺 Diabetes Assistant")
+        if inputs:
+            st.markdown("**Measurements used**")
 
-st.markdown(
-    """
-    <p class="subtitle">
-        Your AI-powered diabetes risk assessment assistant
-    </p>
-    """,
-    unsafe_allow_html=True,
+            glucose = get_input_value(
+                inputs,
+                ["glucose"],
+            )
+
+            blood_pressure = get_input_value(
+                inputs,
+                ["blood_pressure", "blood pressure", "bp"],
 )
 
+            bmi = get_input_value(
+                inputs,
+                ["bmi"],
+            )
+
+            age = get_input_value(
+                inputs,
+                ["age"],
+            )
+
+            col1, col2, col3, col4 = st.columns(4)
+
+            with col1:
+                st.metric(
+                    "Glucose",
+                    f"{glucose}" if glucose is not None else "N/A",
+                )
+
+            with col2:
+                st.metric(
+                    "Blood Pressure",
+                    f"{blood_pressure}" if blood_pressure is not None else "N/A",
+                )
+
+            with col3:
+                st.metric(
+                    "BMI",
+                    f"{bmi}" if bmi is not None else "N/A",
+                )
+
+            with col4:
+                st.metric(
+                    "Age",
+                    f"{age}" if age is not None else "N/A",
+                )
+
+        disclaimer = result.get("disclaimer")
+
+        if disclaimer:
+            st.caption(f"ℹ️ {disclaimer}")
+
+        else:
+            st.caption(
+                "This prediction is an estimate, not a medical diagnosis. "
+                "Consult a qualified healthcare professional."
+            )
+
 
 # =========================================================
-# 7. SIDEBAR
+# DISPLAY GRAPH TOOL RESULTS
+# =========================================================
+
+def display_graph_tool_results(tool_results):
+    """Display Neo4j diabetes knowledge graph results."""
+
+    for item in tool_results:
+
+        if item.get("tool_name") != "graph_query_tool":
+            continue
+
+        result = parse_tool_result(item.get("result", {}))
+
+        st.markdown(
+            '<div class="section-heading">🔗 Knowledge Graph Evidence</div>',
+            unsafe_allow_html=True,
+        )
+
+        status = result.get("status")
+
+        if status == "ok":
+
+            query_type = result.get("query_type", "")
+            entity = result.get("entity", result.get("name", ""))
+
+            if query_type or entity:
+                st.caption(
+                    f"Query: {query_type} | Entity: {entity}"
+                )
+
+            graph_results = result.get("results", [])
+
+            if not graph_results:
+                st.info("No graph information was returned.")
+
+            for index, graph_item in enumerate(graph_results, start=1):
+
+                if isinstance(graph_item, dict):
+
+                    title = (
+                        graph_item.get("name")
+                        or graph_item.get("target")
+                        or graph_item.get("entity")
+                        or f"Result {index}"
+                    )
+
+                    with st.expander(str(title), expanded=True):
+
+                        for key, value in graph_item.items():
+
+                            st.markdown(
+                                f"**{key.replace('_', ' ').title()}**"
+                            )
+
+                            if isinstance(value, (dict, list)):
+                                st.json(value)
+                            else:
+                                st.write(value)
+
+                else:
+                    st.write(graph_item)
+
+            # Important cautions
+            cautions = result.get("important_cautions", [])
+
+            if cautions:
+                st.warning("Important cautions")
+
+                if isinstance(cautions, list):
+                    for caution in cautions:
+                        st.markdown(f"- {caution}")
+                else:
+                    st.write(cautions)
+
+            # Notes
+            note = result.get("note")
+
+            if note:
+                st.info(f"Note: {note}")
+
+            relation_note = result.get("relation_note")
+
+            if relation_note:
+                st.info(f"Relationship note: {relation_note}")
+
+            # Scope note
+            scope_note = result.get("scope_note")
+
+            if scope_note:
+                st.caption(f"Scope: {scope_note}")
+
+            # References
+            ref = result.get("ref")
+
+            if ref:
+                st.caption(f"Reference: {ref}")
+
+        elif status == "no_results":
+
+            st.warning(
+                result.get(
+                    "message",
+                    "No matching information was found in the knowledge graph."
+                )
+            )
+
+            scope_note = result.get("scope_note")
+
+            if scope_note:
+                st.caption(f"Scope: {scope_note}")
+
+        elif status == "error":
+
+            st.error(
+                result.get(
+                    "error",
+                    "Knowledge graph query failed."
+                )
+            )
+
+        else:
+            st.info(
+                result.get(
+                    "message",
+                    "No graph information available."
+                )
+            )
+
+
+# =========================================================
+# DISPLAY RAG TOOL RESULTS
+# =========================================================
+
+
+def display_rag_tool_results(tool_results):
+    """Display retrieved RAG passages and their sources."""
+
+    for item in tool_results:
+
+        if item.get("tool_name") != "search_diabetes_guidelines":
+            continue
+
+        result = parse_tool_result(item.get("result", {}))
+
+        st.markdown(
+            '<div class="section-heading">📚 Retrieved Guideline Information</div>',
+            unsafe_allow_html=True,
+        )
+
+        status = result.get("status")
+
+        if status == "ok":
+
+            passages = result.get("results", [])
+
+            st.success(
+                f"Retrieved {result.get('result_count', len(passages))} "
+                "relevant passages."
+            )
+
+            st.caption(f"Search query: {result.get('query', 'N/A')}")
+
+            highest_similarity = result.get("highest_similarity")
+
+            if highest_similarity is not None:
+                st.metric(
+                    "Highest Retrieval Similarity",
+                    f"{float(highest_similarity):.4f}",
+                )
+
+            for index, passage in enumerate(passages, start=1):
+
+                source = passage.get("source_name", "Unknown source")
+                pages = passage.get("pages", "N/A")
+                similarity = passage.get("similarity_score")
+
+                with st.expander(
+                    f"Passage {index} — {source} (Page {pages})",
+                    expanded=(index == 1),
+                ):
+
+                    col1, col2 = st.columns(2)
+
+                    with col1:
+                        st.markdown("**Source document**")
+                        st.write(source)
+
+                    with col2:
+                        st.markdown("**Page number(s)**")
+                        st.write(pages)
+
+                    if similarity is not None:
+                        score = float(similarity)
+
+                        st.markdown("**Retrieval similarity**")
+                        st.progress(max(0.0, min(1.0, score)))
+                        st.caption(f"Score: {score:.4f}")
+
+                    st.divider()
+
+                    st.markdown("**Retrieved content**")
+                    st.write(passage.get("content", "No content available."))
+
+            disclaimer = result.get("disclaimer")
+
+            if disclaimer:
+                st.caption(f"ℹ️ {disclaimer}")
+
+        elif status == "no_relevant_results":
+
+            st.warning(result.get("message", "No relevant passages found."))
+
+            if result.get("query"):
+                st.caption(f"Search query: {result['query']}")
+
+            if result.get("highest_similarity") is not None:
+                st.caption(
+                    f"Highest similarity: {result['highest_similarity']}"
+                )
+
+        elif status in ("retrieval_error", "invalid_input"):
+
+            st.error(
+                result.get("error", "Document retrieval failed.")
+            )
+
+        else:
+
+            st.info("No RAG information is available.")
+
+
+# =========================================================
+# SIDEBAR
 # =========================================================
 
 with st.sidebar:
 
-    st.markdown("## 🩺 Diabetes Assistant")
-
-    st.caption(
-        "Your health assessment companion"
+    st.markdown(
+        """
+        <h2 style="color:white;">🩺 Diabetes Assistant</h2>
+        <p style="color:#9ca3af;">
+            AI-powered diabetes risk assessment and education
+        </p>
+        """,
+        unsafe_allow_html=True,
     )
 
     st.divider()
-
-    st.markdown("### Required Measurements")
-
-    st.markdown("""
-    - **Glucose:** mg/dL
-    - **Blood Pressure:** mm Hg (diastolic)
-    - **BMI:** Body Mass Index
-    - **Age:** Years
-    """)
-
-    st.divider()
-
-    st.markdown("### About")
-
-    st.write(
-        "This application uses a Gemini-powered LangGraph "
-        "agent connected to a trained Machine Learning model."
-    )
-
-    st.divider()
-
-    st.markdown("### Agent Workflow")
-
-    st.caption("""
-    1. Understand your message.
-    2. Collect missing measurements.
-    3. Decide whether to call the ML tool.
-    4. Explain the prediction.
-    """)
-
-    st.divider()
-
-    st.caption(
-        "Educational use only. Not a medical diagnosis."
-    )
 
     if st.button(
-        "🔄 Start New Chat",
+        "＋ Start New Chat",
         use_container_width=True,
     ):
 
@@ -548,9 +677,9 @@ with st.sidebar:
             {
                 "role": "assistant",
                 "content": (
-                    "Hello again! 👋 Let's start a new assessment.\n\n"
-                    "You can provide your four measurements "
-                    "together or one at a time."
+                    "Hello! 👋 I'm your Diabetes Risk Assessment "
+                    "Assistant.\n\n"
+                    "How can I help you today?"
                 ),
                 "tools_used": [],
                 "tool_results": [],
@@ -559,98 +688,198 @@ with st.sidebar:
 
         st.rerun()
 
+    st.divider()
+
+    st.markdown("### 📋 Required Measurements")
+
+    st.markdown(
+        """
+        To estimate diabetes risk, provide:
+
+        - **Glucose:** mg/dL
+        - **Blood Pressure:** Diastolic (mm Hg)
+        - **BMI:** Body Mass Index
+        - **Age:** Years
+        """
+    )
+
+    st.divider()
+
+    st.markdown("### 🤖 About the Assistant")
+
+    st.markdown(
+        """
+        This assistant combines three AI tools:
+
+        **1. Machine Learning**
+        - Diabetes risk prediction.
+
+        **2. Knowledge Graph**
+        - Medical relationships.
+        - Risk factors and interventions.
+
+        **3. RAG / ChromaDB**
+        - Clinical guidelines.
+        - Retrieved document passages.
+        - Source pages and references.
+        """
+    )
+
+    st.divider()
+
+    st.markdown("### 🔄 Agent Workflow")
+
+    st.markdown(
+        """
+        1. Understand your question.
+        2. Select the appropriate tool.
+        3. Retrieve or calculate information.
+        4. Generate an educational response.
+        """
+    )
+
+    st.divider()
+
+    st.caption(
+        "Educational purposes only. "
+        "Not a replacement for professional medical advice."
+    )
+
 
 # =========================================================
-# 8. DISPLAY CHAT HISTORY
+# MAIN HEADER
+# =========================================================
+
+st.markdown(
+    '<div class="app-title">Diabetes Risk Assessment Assistant</div>',
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    '<div class="app-subtitle">'
+    'Your AI assistant for diabetes risk assessment, '
+    'medical guidelines, and health education.'
+    '</div>',
+    unsafe_allow_html=True,
+)
+
+
+# =========================================================
+# DISPLAY CHAT HISTORY
 # =========================================================
 
 for message in st.session_state.messages:
 
-    with st.chat_message(message["role"]):
+    role = message.get("role", "assistant")
+
+    avatar = "🧑" if role == "user" else "🩺"
+
+    with st.chat_message(role, avatar=avatar):
 
         st.markdown(
-            message["content"]
+            message.get("content", "")
         )
 
-        # Display tools used by the agent
-        tools_used = message.get(
-            "tools_used",
-            []
-        )
+        # Display tool results for assistant messages
+        if role == "assistant":
 
-        if tools_used:
-
-            st.caption(
-                "Tools used: " + ", ".join(tools_used)
+            tool_results = message.get(
+                "tool_results",
+                [],
             )
 
-        # Display previous prediction results
-        display_tool_results(
-            message.get("tool_results", [])
-        )
+            if tool_results:
+
+                display_tool_results(tool_results)
+
+                # display_graph_tool_results(tool_results)
+
+                # display_rag_tool_results(tool_results)
 
 
 # =========================================================
-# 9. CHAT INPUT
+# CHAT INPUT
 # =========================================================
 
 user_message = st.chat_input(
-    "Message Diabetes Assistant..."
+    "Ask me about diabetes or provide your measurements..."
 )
 
 
+# =========================================================
+# PROCESS USER MESSAGE
+# =========================================================
+
 if user_message:
 
-    # Save the latest user message
-    st.session_state.messages.append({
+    # Preserve the conversation before adding the new message.
+    conversation_history = [
+        {
+            "role": message["role"],
+            "content": message["content"],
+        }
+        for message in st.session_state.messages
+        if message.get("role") in ("user", "assistant")
+    ]
 
-        "role": "user",
+    # Add user message to session history.
+    st.session_state.messages.append(
+        {
+            "role": "user",
+            "content": user_message,
+        }
+    )
 
-        "content": user_message,
-
-    })
-
-    # Previous conversation, excluding the latest message
-    conversation_history = st.session_state.messages[:-1]
-
-    # Run the LangGraph agent
     with st.spinner("Thinking..."):
 
-        result = run_agent(
+        try:
 
-            user_input=user_message,
+            response = run_agent(
+                user_input=user_message,
+                conversation_history=conversation_history,
+            )
 
-            conversation_history=conversation_history,
+            answer = response.get(
+                "answer",
+                "Sorry, I couldn't generate a response.",
+            )
 
-        )
+            tools_used = response.get(
+                "tools_used",
+                [],
+            )
 
-    response = result.get(
-        "answer",
-        "Sorry, I couldn't generate a response."
+            tool_results = response.get(
+                "tool_results",
+                [],
+            )
+
+            if response.get("error"):
+                logger.error(
+                    "Agent returned an error: %s",
+                    response["error"],
+                )
+
+        except Exception as exc:
+
+            logger.exception("Streamlit agent call failed")
+
+            answer = (
+                "Sorry, an error occurred while processing "
+                "your request. Please try again."
+            )
+
+            tools_used = []
+            tool_results = []
+
+    # Store assistant response and tool results.
+    st.session_state.messages.append(
+        {
+            "role": "assistant",
+            "content": answer,
+            "tools_used": tools_used,
+            "tool_results": tool_results,
+        }
     )
 
-    tools_used = result.get(
-        "tools_used",
-        []
-    )
-
-    tool_results = result.get(
-        "tool_results",
-        []
-    )
-
-    # Save the complete assistant response
-    st.session_state.messages.append({
-
-        "role": "assistant",
-
-        "content": response,
-
-        "tools_used": tools_used,
-
-        "tool_results": tool_results,
-
-    })
-
-    # Rerun to display the saved conversation consistently
     st.rerun()
