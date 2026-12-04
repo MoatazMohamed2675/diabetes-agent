@@ -1,0 +1,388 @@
+{
+  "generated_at": "2026-12-04T22:38:22",
+  "core_queries": [
+    {
+      "id": "Q1_diagnostic_thresholds",
+      "query": "What are the diagnostic thresholds for diabetes and prediabetes using HbA1c, fasting glucose, and OGTT?",
+      "passed": true,
+      "status": "ok",
+      "result_count": 5,
+      "missing_expected_terms": [],
+      "top_matches": [
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p35_c2",
+          "similarity_score": 0.7386,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "35"
+        },
+        {
+          "chunk_id": "WHO_Diabetes_RAG_Reference.pdf_p2_c1",
+          "similarity_score": 0.7152,
+          "source_name": "WHO_Diabetes_RAG_Reference.pdf",
+          "pages": "2"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p35_c1",
+          "similarity_score": 0.6836,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "35"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p36_c0",
+          "similarity_score": 0.6786,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "36"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p36_c1",
+          "similarity_score": 0.6726,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "36"
+        }
+      ]
+    },
+    {
+      "id": "Q2_lifestyle_prevention",
+      "query": "How much weight loss and weekly physical activity are recommended to prevent type 2 diabetes?",
+      "passed": true,
+      "status": "ok",
+      "result_count": 5,
+      "missing_expected_terms": [],
+      "top_matches": [
+        {
+          "chunk_id": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf_p9_c2",
+          "similarity_score": 0.8109,
+          "source_name": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf",
+          "pages": "9"
+        },
+        {
+          "chunk_id": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf_p9_c3",
+          "similarity_score": 0.7913,
+          "source_name": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf",
+          "pages": "9"
+        },
+        {
+          "chunk_id": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf_p10_c0",
+          "similarity_score": 0.7608,
+          "source_name": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf",
+          "pages": "10"
+        },
+        {
+          "chunk_id": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf_p4_c1",
+          "similarity_score": 0.7423,
+          "source_name": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf",
+          "pages": "4"
+        },
+        {
+          "chunk_id": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf_p9_c1",
+          "similarity_score": 0.7344,
+          "source_name": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf",
+          "pages": "9"
+        }
+      ]
+    },
+    {
+      "id": "Q3_metformin_eligibility",
+      "query": "Which patients with prediabetes should be considered for metformin prevention therapy?",
+      "passed": true,
+      "status": "ok",
+      "result_count": 5,
+      "missing_expected_terms": [],
+      "top_matches": [
+        {
+          "chunk_id": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf_p11_c0",
+          "similarity_score": 0.7717,
+          "source_name": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf",
+          "pages": "11"
+        },
+        {
+          "chunk_id": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf_p5_c2",
+          "similarity_score": 0.7667,
+          "source_name": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf",
+          "pages": "5"
+        },
+        {
+          "chunk_id": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf_p5_c1",
+          "similarity_score": 0.7402,
+          "source_name": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf",
+          "pages": "5"
+        },
+        {
+          "chunk_id": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf_p10_c4",
+          "similarity_score": 0.7249,
+          "source_name": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf",
+          "pages": "10"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p40_c0",
+          "similarity_score": 0.7108,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "40"
+        }
+      ]
+    },
+    {
+      "id": "Q4_diabetes_symptoms",
+      "query": "What are the common symptoms of diabetes and why can type 2 diabetes go unnoticed?",
+      "passed": true,
+      "status": "ok",
+      "result_count": 5,
+      "missing_expected_terms": [],
+      "top_matches": [
+        {
+          "chunk_id": "WHO_Diabetes_RAG_Reference.pdf_p1_c3",
+          "similarity_score": 0.6663,
+          "source_name": "WHO_Diabetes_RAG_Reference.pdf",
+          "pages": "1"
+        },
+        {
+          "chunk_id": "WHO_Diabetes_RAG_Reference.pdf_p1_c2",
+          "similarity_score": 0.6554,
+          "source_name": "WHO_Diabetes_RAG_Reference.pdf",
+          "pages": "1"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p18_c0",
+          "similarity_score": 0.624,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "18"
+        },
+        {
+          "chunk_id": "WHO_Diabetes_RAG_Reference.pdf_p2_c1",
+          "similarity_score": 0.6157,
+          "source_name": "WHO_Diabetes_RAG_Reference.pdf",
+          "pages": "2"
+        },
+        {
+          "chunk_id": "WHO_Diabetes_RAG_Reference.pdf_p1_c1",
+          "similarity_score": 0.6144,
+          "source_name": "WHO_Diabetes_RAG_Reference.pdf",
+          "pages": "1"
+        }
+      ]
+    },
+    {
+      "id": "Q5_eating_patterns",
+      "query": "Which eating patterns and diets help prevent type 2 diabetes?",
+      "passed": true,
+      "status": "ok",
+      "result_count": 5,
+      "missing_expected_terms": [],
+      "top_matches": [
+        {
+          "chunk_id": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf_p4_c1",
+          "similarity_score": 0.7952,
+          "source_name": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf",
+          "pages": "4"
+        },
+        {
+          "chunk_id": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf_p10_c2",
+          "similarity_score": 0.7358,
+          "source_name": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf",
+          "pages": "10"
+        },
+        {
+          "chunk_id": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf_p10_c3",
+          "similarity_score": 0.7195,
+          "source_name": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf",
+          "pages": "10"
+        },
+        {
+          "chunk_id": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf_p10_c0",
+          "similarity_score": 0.7089,
+          "source_name": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf",
+          "pages": "10"
+        },
+        {
+          "chunk_id": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf_p17_c2",
+          "similarity_score": 0.6852,
+          "source_name": "Prevention or Delay of Type 2 Diabetes Mellitus.pdf",
+          "pages": "17"
+        }
+      ]
+    },
+    {
+      "id": "Q6_gdm_screening",
+      "query": "How is gestational diabetes screened and diagnosed during pregnancy?",
+      "passed": true,
+      "status": "ok",
+      "result_count": 5,
+      "missing_expected_terms": [],
+      "top_matches": [
+        {
+          "chunk_id": "WHO_Diabetes_RAG_Reference.pdf_p1_c2",
+          "similarity_score": 0.6963,
+          "source_name": "WHO_Diabetes_RAG_Reference.pdf",
+          "pages": "1"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p35_c0",
+          "similarity_score": 0.5945,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "35"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p89_c3",
+          "similarity_score": 0.5874,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "89"
+        },
+        {
+          "chunk_id": "WHO_Diabetes_RAG_Reference.pdf_p2_c4",
+          "similarity_score": 0.5754,
+          "source_name": "WHO_Diabetes_RAG_Reference.pdf",
+          "pages": "2"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p38_c1",
+          "similarity_score": 0.5546,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "38"
+        }
+      ]
+    },
+    {
+      "id": "Q7_routine_monitoring",
+      "query": "What routine monitoring checkups and tests should a person with diabetes have and how often?",
+      "passed": true,
+      "status": "ok",
+      "result_count": 5,
+      "missing_expected_terms": [],
+      "top_matches": [
+        {
+          "chunk_id": "WHO_Diabetes_RAG_Reference.pdf_p2_c0",
+          "similarity_score": 0.6778,
+          "source_name": "WHO_Diabetes_RAG_Reference.pdf",
+          "pages": "2"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p53_c2",
+          "similarity_score": 0.6754,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "53"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p75_c0",
+          "similarity_score": 0.6469,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "75"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p37_c2",
+          "similarity_score": 0.6333,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "37"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p41_c1",
+          "similarity_score": 0.6232,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "41"
+        }
+      ]
+    },
+    {
+      "id": "Q8_hypoglycemia_levels",
+      "query": "What are the classification levels and symptoms of hypoglycemia?",
+      "passed": true,
+      "status": "ok",
+      "result_count": 5,
+      "missing_expected_terms": [],
+      "top_matches": [
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p77_c0",
+          "similarity_score": 0.6812,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "77"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p20_c3",
+          "similarity_score": 0.6677,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "20"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p77_c4",
+          "similarity_score": 0.6584,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "77"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p77_c2",
+          "similarity_score": 0.6441,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "77"
+        },
+        {
+          "chunk_id": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf_p77_c1",
+          "similarity_score": 0.6067,
+          "source_name": "final-version-eda-diabetes-guide-to-good-pharmacy_copy.pdf",
+          "pages": "77"
+        }
+      ]
+    }
+  ],
+  "edge_case_tests": [
+    {
+      "case": "empty_query",
+      "passed": true,
+      "status": "invalid_input",
+      "error": "Query must contain at least 2 alphabetic characters."
+    },
+    {
+      "case": "whitespace_query",
+      "passed": true,
+      "status": "invalid_input",
+      "error": "Query must contain at least 2 alphabetic characters."
+    },
+    {
+      "case": "punctuation_query",
+      "passed": true,
+      "status": "invalid_input",
+      "error": "Query must contain at least 2 alphabetic characters."
+    },
+    {
+      "case": "numeric_string",
+      "passed": true,
+      "status": "invalid_input",
+      "error": "Query must contain at least 2 alphabetic characters."
+    },
+    {
+      "case": "none_query",
+      "passed": true,
+      "status": "invalid_input",
+      "error": "Query must contain at least 2 alphabetic characters."
+    },
+    {
+      "case": "invalid_top_k",
+      "passed": true,
+      "status": "invalid_input",
+      "error": "top_k must be a positive integer."
+    }
+  ],
+  "irrelevant_query_tests": [
+    {
+      "query": "How do I configure a BGP router in Cisco IOS?",
+      "passed": true,
+      "status": "no_relevant_results",
+      "highest_similarity": 0.2613
+    },
+    {
+      "query": "Best chocolate chip cookie baking temperature and time",
+      "passed": true,
+      "status": "no_relevant_results",
+      "highest_similarity": 0.2818
+    }
+  ],
+  "langgraph_tool_test": {
+    "tool_name": "search_diabetes_guidelines",
+    "passed": true,
+    "status": "ok",
+    "result_count": 3
+  },
+  "summary": {
+    "passed": 17,
+    "total": 17,
+    "all_passed": true
+  }
+}
