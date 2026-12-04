@@ -1,4 +1,3 @@
-
 import logging
 
 from langchain_core.messages import (
@@ -19,6 +18,7 @@ from ..config.settings import (
     MAX_ITERATIONS,
 )
 from ..tools.ml_tool import diabetes_prediction_tool
+from ..tools.graph_tool import graph_query_tool
 
 
 # =========================================================
@@ -41,6 +41,7 @@ llm = ChatGoogleGenerativeAI(
 # Available agent tools
 tools = [
     diabetes_prediction_tool,
+    graph_query_tool,
 ]
 
 llm_with_tools = llm.bind_tools(tools)
@@ -62,7 +63,7 @@ Your purpose is to help users understand their diabetes risk
 using educational information and the available machine
 learning prediction tool.
 
-AVAILABLE TOOL:
+AVAILABLE TOOLS:
 
 1. diabetes_prediction_tool
    Estimates diabetes risk using:
@@ -70,6 +71,23 @@ AVAILABLE TOOL:
    - Blood pressure (diastolic, mm Hg)
    - BMI
    - Age (years)
+
+2. graph_query_tool
+   Queries a diabetes knowledge graph (Neo4j) about entities and
+   relationships: conditions, risk factors, symptoms, screening
+   tests, preventive interventions and cautions.
+   Arguments: query_type and name.
+   query_type must be one of:
+   - describe: details about an entity
+   - neighbors: everything directly connected to an entity
+   - interventions_for: preventive measures for a condition or risk factor
+   - risk_factors_of: risk factors for a condition (for 'Prediabetes' it
+     also returns the factors that raise the risk of progressing to diabetes)
+   - screening_for: screening tests for a condition
+   - symptoms_of: symptoms of a condition
+   - cautions_for: cautions or monitoring linked to an entity
+   name examples: 'Prediabetes', 'Type 2 Diabetes', 'Metformin',
+   'BMI', 'History of GDM'.
 
 INSTRUCTIONS:
 
@@ -94,6 +112,25 @@ INSTRUCTIONS:
 13. If the tool fails, explain that the prediction could
     not be completed.
 14. Keep responses clear and reasonably concise.
+15. Use graph_query_tool for questions about risk factors, symptoms,
+    screening tests, preventive measures or how medical concepts
+    relate to each other. You do not need the four measurements
+    for these questions.
+16. If graph_query_tool returns status "no_results", try one
+    different name or query_type at most, then say the information
+    was not found. Never fill the gap with invented facts.
+17. Present graph results as general educational guideline
+    information, never as a personal prescription or treatment plan.
+18. When graph results include "important_cautions" (for example that
+    the interventions are not intended for children and adolescents),
+    always mention them together with the interventions.
+19. When a graph result has a "note" or "relation_note", relay it
+    faithfully, especially notes saying the guideline sources differ
+    or that a threshold is narrower for the highest-risk group.
+    Mention the "ref" (guideline page) when it is available.
+20. If graph results include a "scope_note", tell the user that the
+    guideline covers prevention of type 2 diabetes, not treatment of
+    established diabetes.
 
 IMPORTANT:
 

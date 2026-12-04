@@ -135,37 +135,70 @@ Main tasks:
 
 ### 3. Neo4j — Graph Database Tool
 
-The graph component represents diabetes-related concepts and their relationships.
+The graph stores diabetes-related concepts and how they relate to each other. It is built from the Egyptian *Clinical Practice Guidelines: Prevention or Delay of Type 2 Diabetes Mellitus (2024)*. The four symptom nodes are the only exception: they come from general medical knowledge and are tagged `source='general'`.
 
-Potential entities include:
-- Diabetes.
-- Symptoms.
-- Risk factors.
-- Medical conditions.
-- Screening tests.
-- Preventive measures.
+**Entities (node labels)**
 
-Example relationships:
+| Label | Examples |
+|---|---|
+| `Condition` | Prediabetes, Type 2 Diabetes, Cardiovascular Disease |
+| `RiskFactor` | BMI >= 35, Elevated HbA1c, History of GDM, Hypertension |
+| `Symptom` | Increased thirst, Frequent urination, Fatigue, Blurred vision |
+| `ScreeningTest` | FPG, 2-h OGTT, HbA1c, Vitamin B12 level |
+| `Intervention` / `Diet` | Intensive Lifestyle Program, Metformin, Mediterranean Diet, DASH Diet |
+| `Medication`, `Caution`, `RiskGroup` | Statins, Pioglitazone, Not for children/adolescents, High-Risk Group |
 
-```text
-Diabetes --HAS_SYMPTOM--> Increased Thirst
+**Main relationships:** `RISK_FACTOR_FOR`, `INDICATES`, `PROGRESSES_TO`, `SYMPTOM_OF`, `DETECTS`, `SCREENS_FOR`, `RECOMMENDED_FOR`, `PARTICULARLY_EFFECTIVE_FOR`, `SHOULD_CONSIDER`, `CONSIDERED_FOR`, `INCLUDES`, `DEFINES`, `REQUIRES_MONITORING`, `HAS_ADVERSE_EFFECTS`, `MAY_INCREASE_RISK_OF`, `APPLIES_TO`.
 
-Obesity --INCREASES_RISK_OF--> Type 2 Diabetes
+Size: 41 nodes and 59 relationships.
 
-HbA1c Test --USED_FOR_SCREENING--> Diabetes
-```
+**Provenance and notes.** Every guideline node has a `ref` property with the printed page number of the guideline PDF (and the recommendation letter where it applies). Where the guideline text is inconsistent, the graph keeps both values instead of picking one:
 
-Main tasks:
-- Define graph entities and relationships.
-- Create nodes and edges.
-- Populate the database.
-- Write Cypher queries.
-- Expose graph query functions to the agent.
+| Topic | What the guideline says |
+|---|---|
+| Metformin and FPG | p.10: greater benefit with higher baseline FPG (>= 110 mg/dL). Flowchart p.20: FPG <= 110 mg/dL. The edge carries `source_conflict=true` and a note. |
+| High-risk group | Rec. e (p.11) lists the full prediabetes ranges. The evidence summary (p.12) narrows the highest-risk subgroup (FPG 110-125, 2-h glucose 173-199, HbA1c >= 6.0%). Both are stored (`threshold` and `highest_risk_threshold`). |
+| Weight-loss goal | Flowchart p.20 gives 5-7%; Recommendation a gives at least 7%. Noted on the `7% Weight Loss` node. |
+| Physical inactivity | Not stated as a risk factor in the guideline; tagged `source='guideline-inferred'`. |
 
-**Output:** Relevant entities and relationships retrieved from Neo4j.
+Metformin dosing from the flowchart (p.20) is deliberately not stored: the assistant is educational and does not give doses.
 
----
+**Agent tool:** `query_diabetes_graph(query_type, name)` in `src/diabetes_agent/tools/graph_tool.py`
+(LangChain wrapper: `graph_query_tool`).
 
+The LLM only picks a `query_type` and an entity `name`. The Cypher queries are fixed and parameterized, so the model never writes Cypher.
+
+| `query_type` | Returns |
+|---|---|
+| `describe` | Details about an entity |
+| `neighbors` | Everything directly connected to an entity |
+| `interventions_for` | Preventive measures for a condition or risk factor, always with `important_cautions` (for example: not for children and adolescents) |
+| `risk_factors_of` | Risk factors (with thresholds) for a condition; for Prediabetes it also returns the factors that raise the risk of progression to diabetes |
+| `screening_for` | Screening tests and their ranges |
+| `symptoms_of` | Symptoms of a condition |
+| `cautions_for` | Cautions, adverse effects and monitoring linked to an entity |
+
+The tool always returns JSON with `status` (`ok`, `no_results` or `error`). A `no_results` answer includes a `scope_note`: the graph covers prevention of type 2 diabetes, not treatment. Invalid inputs and Neo4j failures return an error JSON instead of raising, so the agent loop never crashes.
+
+#### Neo4j setup
+
+1. Create a free **AuraDB** instance at https://console.neo4j.io and download the credentials file (the password is shown only once).
+2. Copy `.env.example` to `.env` and fill in `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD` and `NEO4J_DATABASE` from that file. Never commit `.env`.
+3. Load the graph (safe to re-run):
+   ```bash
+   python neo4j/load_graph.py
+   ```
+   Expected output: `Done. 34 statements ran. Graph has 41 nodes and 59 relationships.`
+4. Test the tool on its own:
+   ```bash
+   python src/diabetes_agent/tools/graph_tool.py
+   pytest tests/test_graph_tool.py
+   ```
+5. To inspect the graph, open the instance in Aura, go to **Query**, and run:
+   ```cypher
+   MATCH (n)-[r]->(m) RETURN n, r, m
+   ```
+![Graph schema](docs/graph_schema.svg) 
 ## 🤖 Agent Workflow
 
 The LangGraph agent coordinates the three tools.
@@ -279,7 +312,7 @@ Configure the required values:
 
 ```env
 GOOGLE_API_KEY=your_api_key
-GEMINI_MODELL=gpt-4o-mini
+GEMINI_MODEL=gemini-3.8-flash
 
 NEO4J_URI=bolt://localhost:7687
 NEO4J_USERNAME=neo4j
