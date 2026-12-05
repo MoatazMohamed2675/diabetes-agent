@@ -5,15 +5,15 @@ config:
 ---
 graph TD;
 	__start__([<p>__start__</p>]):::first
-	llm(llm)
-	execute_tools(execute_tools)
+	Agent(Agent)
+	Tools(Tools)
 	final_response(final_response)
 	__end__([<p>__end__</p>]):::last
-	__start__ --> llm;
-	execute_tools --> llm;
-	llm -. &nbsp;end&nbsp; .-> __end__;
-	llm -.-> execute_tools;
-	llm -.-> final_response;
+	Agent -. &nbsp;execute_tools&nbsp; .-> Tools;
+	Agent -. &nbsp;end&nbsp; .-> __end__;
+	Agent -.-> final_response;
+	Tools --> Agent;
+	__start__ --> Agent;
 	final_response --> __end__;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0

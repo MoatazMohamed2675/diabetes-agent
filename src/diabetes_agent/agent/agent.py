@@ -1,6 +1,7 @@
 
 import logging
 import json
+from pathlib import Path
 
 from langchain_core.messages import (
     SystemMessage,
@@ -28,7 +29,48 @@ from ..tools.graph_tool import graph_query_tool
 from ..tools.vector_tool import search_diabetes_guidelines
 
 
+# =========================================================
+# LOGGING CONFIGURATION
+# =========================================================
+
+# Project root: diabetes-agent/
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+
+# Create logs directory if it doesn't exist
+LOG_DIR = PROJECT_ROOT / "logs"
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+LOG_FILE = LOG_DIR / "agent.log"
+
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+logger.propagate = False
+
+# Prevent duplicate file handlers if this module is reloaded
+if not any(
+    isinstance(handler, logging.FileHandler)
+    and Path(handler.baseFilename).resolve() == LOG_FILE.resolve()
+    for handler in logger.handlers
+):
+    file_handler = logging.FileHandler(
+        LOG_FILE,
+        encoding="utf-8",
+    )
+
+    file_handler.setLevel(logging.INFO)
+
+    formatter = logging.Formatter(
+        "%(asctime)s | %(levelname)s | %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
+
+    file_handler.setFormatter(formatter)
+    logger.addHandler(file_handler)
+
+logger.info("=" * 70)
+logger.info("Diabetes Assistant agent module initialized")
+logger.info("Log file: %s", LOG_FILE)
+logger.info("=" * 70)
 
 
 # =========================================================
@@ -40,6 +82,7 @@ tools = [
     graph_query_tool,
     search_diabetes_guidelines,
 ]
+
 
 
 # =========================================================
@@ -315,6 +358,28 @@ def call_model(state: AgentState):
 
     response = llm_with_tools.invoke(messages)
 
+    # Log selected actions (tool calls), not private reasoning.
+    tool_calls = getattr(response, "tool_calls", []) or []
+
+    if tool_calls:
+        logger.info(
+            "Agent selected %s tool(s).",
+            len(tool_calls),
+        )
+
+        for tool_call in tool_calls:
+            logger.info(
+                "Selected action: %s | Tool input: %s",
+                tool_call.get("name", "unknown_tool"),
+                json.dumps(
+                    tool_call.get("args", {}),
+                    ensure_ascii=False,
+                    default=str,
+                ),
+            )
+    else:
+        logger.info("Agent generated a response without tool calls.")
+
     return {
         "messages": [response]
     }
@@ -325,29 +390,113 @@ def call_model(state: AgentState):
 # =========================================================
 
 def execute_tools(state: AgentState):
-    """Execute requested tools and collect their results."""
+    """Execute requested tools, log every iteration and collect results."""
 
-    result = tool_node.invoke(state)
+    iteration_number = state.get("iteration_count", 0) + 1
 
-    tool_messages = [
-        message
-        for message in result.get("messages", [])
-        if isinstance(message, ToolMessage)
-    ]
+    # Get the tool calls selected by the LLM.
+    last_message = state["messages"][-1]
+    tool_calls = getattr(last_message, "tool_calls", []) or []
 
-    new_tool_results = []
+    logger.info("=" * 70)
+    logger.info("ITERATION %s STARTED", iteration_number)
+    logger.info("=" * 70)
 
-    for message in tool_messages:
-        new_tool_results.append({
-            "tool_name": message.name,
-            "result": message.content,
-        })
+    # Log selected actions and their inputs.
+    for tool_call in tool_calls:
+        tool_name = tool_call.get("name", "unknown_tool")
+        tool_input = tool_call.get("args", {})
 
-    return {
-        "messages": result.get("messages", []),
-        "tool_results": new_tool_results,
-        "iteration_count": state.get("iteration_count", 0) + 1,
-    }
+        logger.info("Selected action: %s", tool_name)
+
+        logger.info(
+            "Tool input: %s",
+            json.dumps(
+                tool_input,
+                ensure_ascii=False,
+                indent=2,
+                default=str,
+            ),
+        )
+
+    try:
+        # Execute the requested tools.
+        result = tool_node.invoke(state)
+
+        tool_messages = [
+            message
+            for message in result.get("messages", [])
+            if isinstance(message, ToolMessage)
+        ]
+
+        new_tool_results = []
+
+        for message in tool_messages:
+            tool_name = message.name or "unknown_tool"
+            tool_output = message.content
+
+            # Match the result to its original tool call.
+            matching_call = next(
+                (
+                    call for call in tool_calls
+                    if call.get("id") == message.tool_call_id
+                ),
+                None,
+            )
+
+            tool_input = (
+                matching_call.get("args", {})
+                if matching_call
+                else {}
+            )
+
+            logger.info("-" * 70)
+            logger.info(
+                "ITERATION %s | TOOL: %s",
+                iteration_number,
+                tool_name,
+            )
+
+            logger.info(
+                "Tool input: %s",
+                json.dumps(
+                    tool_input,
+                    ensure_ascii=False,
+                    indent=2,
+                    default=str,
+                ),
+            )
+
+            logger.info(
+                "Tool output: %s",
+                tool_output,
+            )
+
+            new_tool_results.append({
+                "tool_name": tool_name,
+                "result": tool_output,
+            })
+
+        logger.info(
+            "ITERATION %s COMPLETED | Tools executed: %s",
+            iteration_number,
+            len(tool_messages),
+        )
+
+        logger.info("=" * 70)
+
+        return {
+            "messages": result.get("messages", []),
+            "tool_results": new_tool_results,
+            "iteration_count": iteration_number,
+        }
+
+    except Exception:
+        logger.exception(
+            "ITERATION %s FAILED during tool execution",
+            iteration_number,
+        )
+        raise
 
 
 # =========================================================
@@ -405,27 +554,26 @@ def build_agent():
 
     workflow = StateGraph(AgentState)
 
-    workflow.add_node("llm", call_model)
-    workflow.add_node("execute_tools", execute_tools)
+    workflow.add_node("Agent", call_model)
+    workflow.add_node("Tools", execute_tools)
     workflow.add_node("final_response", final_response)
 
-    workflow.add_edge(START, "llm")
+    workflow.add_edge(START, "Agent")
 
     workflow.add_conditional_edges(
-        "llm",
+        "Agent",
         route_agent,
         {
-            "execute_tools": "execute_tools",
+            "execute_tools": "Tools",
             "final_response": "final_response",
             "end": END,
         },
     )
 
-    workflow.add_edge("execute_tools", "llm")
+    workflow.add_edge("Tools", "Agent")
     workflow.add_edge("final_response", END)
 
     return workflow.compile()
-
 
 # Compile agent once
 agent = build_agent()
@@ -473,6 +621,10 @@ def run_agent(user_input, conversation_history=None):
     Returns:
         answer, tools_used, tool_results
     """
+
+    logger.info("=" * 70)
+    logger.info("NEW AGENT REQUEST STARTED")
+    logger.info("=" * 70)
 
     try:
         messages = [
@@ -523,6 +675,23 @@ def run_agent(user_input, conversation_history=None):
             for item in result.get("tool_results", [])
         ))
 
+        # Log final response
+        logger.info("AGENT FINAL RESPONSE:")
+        logger.info("%s", answer)
+
+        logger.info(
+            "TOTAL TOOL EXECUTION ITERATIONS: %s",
+            result.get("iteration_count", 0),
+        )
+
+        logger.info(
+            "TOOLS USED: %s",
+            ", ".join(tools_used) if tools_used else "None",
+        )
+
+        logger.info("AGENT REQUEST COMPLETED")
+        logger.info("=" * 70)
+
         return {
             "answer": answer,
             "tools_used": tools_used,
@@ -531,6 +700,9 @@ def run_agent(user_input, conversation_history=None):
 
     except Exception as exc:
         logger.exception("Agent execution failed")
+
+        logger.info("AGENT REQUEST FAILED")
+        logger.info("=" * 70)
 
         return {
             "answer": (

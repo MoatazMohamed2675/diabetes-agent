@@ -133,6 +133,57 @@ Main tasks:
 
 **Output:** Relevant document chunks and their associated metadata.
 
+### ChromaDB Setup
+
+Follow these steps to set up the ChromaDB vector database:
+
+**Step 1: Install the required dependencies**
+
+```bash
+pip install chromadb sentence-transformers
+```
+
+**Step 2: Configure environment variables**
+
+Add the following variables to the project's root `.env` file:
+
+```env
+CHROMA_PERSIST_DIRECTORY=./chroma_db
+COLLECTION_NAME=diabetes_knowledge
+```
+
+**Step 3: Prepare the knowledge data**
+
+Run the data preparation script from the project root:
+
+```bash
+python Vector_db/prepare_data.py
+```
+
+This script processes the source data and generates the knowledge chunks required for the vector database.
+
+**Step 4: Build the vector database**
+
+Run:
+
+```bash
+python Vector_db/build_db.py
+```
+
+This script:
+- Loads the processed chunks from `data/chunks.json`.
+- Generates embeddings using the `all-MiniLM-L6-v2` model.
+- Creates the `diabetes_knowledge` collection.
+- Saves the database locally in the `chroma_db/` directory.
+
+**Step 5: Verify the setup**
+
+After successful execution, make sure the `chroma_db/` directory has been created in the project root.
+
+The vector database is now ready to be used by the RAG component.
+
+**Note:** The first execution may take longer because the embedding model needs to be downloaded. If you update the knowledge data, repeat Steps 3 and 4 to rebuild the database. Rebuilding deletes the existing collection before creating a new one.
+
 ### 3. Neo4j — Graph Database Tool
 
 The graph stores diabetes-related concepts and how they relate to each other. It is built from the Egyptian *Clinical Practice Guidelines: Prevention or Delay of Type 2 Diabetes Mellitus (2024)*. The four symptom nodes are the only exception: they come from general medical knowledge and are tagged `source='general'`.
@@ -312,7 +363,7 @@ Configure the required values:
 
 ```env
 GOOGLE_API_KEY=your_api_key
-GEMINI_MODEL=gemini-3.8-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 
 NEO4J_URI=bolt://localhost:7687
 NEO4J_USERNAME=neo4j
