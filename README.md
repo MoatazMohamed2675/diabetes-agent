@@ -271,7 +271,7 @@ Every iteration should be logged, including:
 - Selected action or tool.
 - Tool input.
 - Tool output.
-
+![Agent Graph](src/diabetes_agent/agent/agent_graph.png)
 ---
 
 ## 📁 Project Structure
