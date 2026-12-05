@@ -309,7 +309,8 @@ diabetes-agent/
 ├── logs/
 ├── docs/
 ├── tests/
-│
+|── Vector_db/
+|
 ├── .env.example
 ├── .gitignore
 ├── requirements.txt
