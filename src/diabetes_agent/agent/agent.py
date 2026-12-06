@@ -352,46 +352,21 @@ tool_node = ToolNode(
 # =========================================================
 
 def call_model(state: AgentState):
+    """Call Gemini with the current conversation."""
+
     iteration_number = state.get("iteration_count", 0) + 1
 
     logger.info("=" * 70)
-    logger.info(f"ITERATION {iteration_number} STARTED")
+    logger.info("ITERATION %s STARTED", iteration_number)
     logger.info("=" * 70)
 
     messages = state["messages"]
     response = llm_with_tools.invoke(messages)
 
-    if getattr(response, "tool_calls", None):
-        logger.info(
-            f"Agent selected {len(response.tool_calls)} tool(s)."
-        )
-
-        for tool_call in response.tool_calls:
-            logger.info(
-                f"Selected action: {tool_call.get('name')} | "
-                f"Tool input: {json.dumps(tool_call.get('args', {}), ensure_ascii=False)}"
-            )
-    else:
-        logger.info("Agent selected: Final response / Ask user for information.")
-
-    return {
-        "messages": [response],
-        "iteration_count": iteration_number,
-    }
-    """Call Gemini with the current conversation."""
-
-    messages = state["messages"]
-
-    response = llm_with_tools.invoke(messages)
-
-    # Log selected actions (tool calls), not private reasoning.
     tool_calls = getattr(response, "tool_calls", []) or []
 
     if tool_calls:
-        logger.info(
-            "Agent selected %s tool(s).",
-            len(tool_calls),
-        )
+        logger.info("Agent selected %s tool(s).", len(tool_calls))
 
         for tool_call in tool_calls:
             logger.info(
@@ -404,12 +379,13 @@ def call_model(state: AgentState):
                 ),
             )
     else:
-        logger.info("Agent generated a response without tool calls.")
+        logger.info(
+            "Agent selected: Final response / Ask user for information."
+        )
 
     return {
         "messages": [response]
     }
-
 
 # =========================================================
 # EXECUTE TOOLS
