@@ -352,6 +352,32 @@ tool_node = ToolNode(
 # =========================================================
 
 def call_model(state: AgentState):
+    iteration_number = state.get("iteration_count", 0) + 1
+
+    logger.info("=" * 70)
+    logger.info(f"ITERATION {iteration_number} STARTED")
+    logger.info("=" * 70)
+
+    messages = state["messages"]
+    response = llm_with_tools.invoke(messages)
+
+    if getattr(response, "tool_calls", None):
+        logger.info(
+            f"Agent selected {len(response.tool_calls)} tool(s)."
+        )
+
+        for tool_call in response.tool_calls:
+            logger.info(
+                f"Selected action: {tool_call.get('name')} | "
+                f"Tool input: {json.dumps(tool_call.get('args', {}), ensure_ascii=False)}"
+            )
+    else:
+        logger.info("Agent selected: Final response / Ask user for information.")
+
+    return {
+        "messages": [response],
+        "iteration_count": iteration_number,
+    }
     """Call Gemini with the current conversation."""
 
     messages = state["messages"]
@@ -680,8 +706,7 @@ def run_agent(user_input, conversation_history=None):
         logger.info("%s", answer)
 
         logger.info(
-            "TOTAL TOOL EXECUTION ITERATIONS: %s",
-            result.get("iteration_count", 0),
+        f"TOTAL AGENT ITERATIONS: {result.get('iteration_count', 0)}"
         )
 
         logger.info(
