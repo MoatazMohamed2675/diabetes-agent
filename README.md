@@ -604,7 +604,7 @@ Configure the required variables:
 
 ```env
 GOOGLE_API_KEY=your_api_key
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 
 NEO4J_URI=your_neo4j_uri
 NEO4J_USERNAME=neo4j
