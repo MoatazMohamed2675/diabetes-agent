@@ -16,3 +16,4 @@ class AgentState(TypedDict):
     # Number of individual agent actions
     # Tool call = 1, asking user = 1, final response = 1
     iteration_count: int
+    request_completed: bool

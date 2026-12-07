@@ -1,3 +1,6 @@
+# =========================================================
+
+
 
 import sys
 import json
@@ -5,7 +8,6 @@ import logging
 from pathlib import Path
 
 import streamlit as st
-
 
 # =========================================================
 # PROJECT PATH
@@ -19,9 +21,10 @@ if str(SRC_DIR) not in sys.path:
 
 
 # =========================================================
-# IMPORT AGENT
+# IMPORT PROJECT MODULES
 # =========================================================
 
+from diabetes_agent.config.settings import MAX_ITERATIONS
 from diabetes_agent.agent.agent import run_agent
 
 
@@ -843,12 +846,16 @@ if user_message:
                 )
 
             
-            if st.session_state.iteration_count >= 5:
+          
+            if st.session_state.iteration_count >= MAX_ITERATIONS:
 
-                logger.info(
-                    "ACTION LIMIT REACHED. RESETTING COUNTER FOR NEXT REQUEST."
-                )
+                logger.info("ACTION LIMIT REACHED. RESETTING COUNTER.")
+                st.session_state.iteration_count = 0
 
+            # Reset counter when the agent completes its request
+            elif response.get("request_completed", False):
+
+                logger.info("REQUEST COMPLETED. RESETTING COUNTER.")
                 st.session_state.iteration_count = 0
 
         except Exception as exc:

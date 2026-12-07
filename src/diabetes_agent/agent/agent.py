@@ -415,7 +415,53 @@ def invoke_with_fallback(messages, use_tools=False):
 # =========================================================
 # CALL LLM
 # =========================================================
+def is_waiting_for_user_input(response_text: str) -> bool:
+    """
+    Detect whether the assistant is asking the user
+    to provide missing diabetes measurements.
+    """
 
+    text = response_text.lower()
+
+    request_phrases = [
+        "i need",
+        "i still need",
+        "i just need",
+        "i only need",
+        "i would need",
+        "please provide",
+        "please share",
+        "please enter",
+        "could you provide",
+        "could you share",
+        "what is your",
+        "what's your",
+        "let me know your",
+        "remaining measurement",
+        "remaining measurements",
+        "missing measurement",
+        "missing measurements",
+    ]
+
+    measurement_terms = [
+        "glucose",
+        "blood pressure",
+        "bmi",
+        "body mass index",
+        "age",
+    ]
+
+    is_requesting_information = any(
+        phrase in text
+        for phrase in request_phrases
+    )
+
+    mentions_measurement = any(
+        term in text
+        for term in measurement_terms
+    )
+
+    return is_requesting_information and mentions_measurement
 
 
 def call_model(state: AgentState):
@@ -429,86 +475,45 @@ def call_model(state: AgentState):
 
     messages = state["messages"]
 
-
+    # Maximum action limit reached.
     if current_count >= MAX_ITERATIONS - 1:
 
-        logger.info(
-            "ACTION LIMIT APPROACHING | Generating forced final response."
-        )
+        logger.info("ACTION LIMIT APPROACHING | Forced final response.")
 
-       
-        
         final_messages = messages + [
             HumanMessage(
                 content=(
                     "ACTION LIMIT REACHED. This is the FINAL response. "
-                    "Do not ask questions, request more information, "
-                    "or execute tools.\n\n"
-
-                    "Your task is to provide a final status report "
-                    "about the diabetes risk assessment.\n\n"
-
-                    "1. REPORT COLLECTED MEASUREMENTS:\n"
-                    "- Review the entire conversation.\n"
-                    "- List every measurement explicitly provided by the user "
-                    "and its value.\n"
-                    "- Do not invent, modify, or assume any measurement.\n"
-                    "- If a measurement was corrected, use the latest "
-                    "explicitly provided value.\n\n"
-
-                    "2. IDENTIFY MISSING OR INVALID MEASUREMENTS:\n"
-                    "- Clearly identify any required measurement that is missing.\n"
-                    "- Clearly identify any measurement outside the valid "
-                    "range accepted by the prediction tool.\n"
-                    "- Explain why an invalid or missing measurement prevents "
-                    "the prediction from being completed.\n\n"
-
-                    "3. PREDICTION STATUS:\n"
-                    "- If a prediction was successfully generated, report "
-                    "the actual prediction and risk category.\n"
-                    "- If no prediction was generated, explicitly state that "
-                    "the diabetes risk could not be estimated because the "
-                    "required measurements were incomplete or invalid.\n"
-                    "- Never invent or calculate a prediction yourself.\n\n"
-
-                    "4. RESPONSE FORMAT:\n"
-                    "Use these sections:\n"
-                    "**Assessment Status**\n"
-                    "**Measurements Received**\n"
-                    "**Missing or Invalid Measurements**\n"
-                    "**Reason Prediction Could Not Be Completed**\n\n"
-
-                    "Keep the response concise and educational. "
+                    "Do not ask questions or execute tools.\n\n"
+                    "Review the conversation and available tool results. "
+                    "Report the actual findings, collected measurements, "
+                    "missing or invalid information, and unresolved issues. "
+                    "Never invent values or predictions.\n\n"
                     "Do not ask the user to provide anything else."
                 )
             )
         ]
 
-
-
-        # response = llm.invoke(final_messages)
         response = invoke_with_fallback(final_messages)
+
         new_count = current_count + 1
 
-        logger.info(
-            "Selected action %s: FORCED FINAL RESPONSE",
-            new_count,
-        )
-
-        logger.info("AGENT FINAL RESPONSE:")
-        logger.info("%s", format_response(response.content))
+        logger.info("Selected action %s: FORCED FINAL RESPONSE", new_count)
+        logger.info("AGENT FINAL RESPONSE: %s", format_response(response.content))
 
         return {
             "messages": [response],
             "iteration_count": new_count,
+            "request_completed": True,
         }
 
-    
-    # response = llm_with_tools.invoke(messages)
+    # Normal model decision.
     response = invoke_with_fallback(messages, use_tools=True)
+
     tool_calls = getattr(response, "tool_calls", []) or []
 
     if tool_calls:
+
         logger.info("Agent selected %s tool call(s).", len(tool_calls))
 
         for index, tool_call in enumerate(tool_calls, start=1):
@@ -523,21 +528,37 @@ def call_model(state: AgentState):
                 ),
             )
 
-        
+        # Tool execution is still part of the current request.
         new_count = current_count
+        request_completed = False
 
     else:
-        
+
         new_count = current_count + 1
+
+        response_text = format_response(response.content)
+
+        # Clarification means the request is not finished yet.
+        waiting_for_input = is_waiting_for_user_input(response_text)
+
+        request_completed = not waiting_for_input
 
         logger.info(
             "Selected action %s: Ask user / Final response",
             new_count,
         )
 
+        logger.info(
+            "REQUEST STATUS: %s",
+            "WAITING FOR USER INPUT"
+            if waiting_for_input
+            else "COMPLETED",
+        )
+
     return {
         "messages": [response],
         "iteration_count": new_count,
+        "request_completed": request_completed,
     }
 
 # =========================================================
@@ -664,15 +685,15 @@ def execute_tools(state: AgentState):
         )
 
         return {
-          
-            "messages": [
-                limited_message,
-                *tool_messages,
-                *skipped_messages,
-            ],
-            "tool_results": new_tool_results,
-            "iteration_count": new_count,
-        }
+                "messages": [
+                    limited_message,
+                    *tool_messages,
+                    *skipped_messages,
+                ],
+                "tool_results": new_tool_results,
+                "iteration_count": new_count,
+                "request_completed": False,
+            }
 
     except Exception:
         logger.exception("Tool execution failed")
@@ -717,6 +738,7 @@ def final_response(state: AgentState):
     return {
         "messages": [response],
         "iteration_count": new_count,
+        "request_completed": True,
     }
 
 
@@ -847,6 +869,7 @@ def run_agent(user_input, conversation_history=None, initial_iteration_count=0):
             "messages": messages,
             "tool_results": [],
             "iteration_count": initial_iteration_count,
+            "request_completed": False,
         }
 
         result = agent.invoke(initial_state)
@@ -880,7 +903,12 @@ def run_agent(user_input, conversation_history=None, initial_iteration_count=0):
             ", ".join(tools_used) if tools_used else "None",
         )
 
-        logger.info("AGENT REQUEST COMPLETED")
+        request_completed = result.get("request_completed", False)
+
+        logger.info(
+            "REQUEST STATUS: %s",
+            "COMPLETED" if request_completed else "WAITING FOR USER INPUT",
+        )
         logger.info("=" * 70)
 
         return {
@@ -888,6 +916,7 @@ def run_agent(user_input, conversation_history=None, initial_iteration_count=0):
             "tools_used": tools_used,
             "tool_results": result.get("tool_results", []),
             "iteration_count": final_iteration_count,
+            "request_completed": result.get("request_completed", False),
         }
 
     except Exception as exc:
