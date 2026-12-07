@@ -4,13 +4,13 @@ import joblib
 import pandas as pd
 from pathlib import Path
 from langchain_core.tools import tool
-# تحديد مسار الموديل نسبة لمكان الملف ده عشان ميحصلش FileNotFoundError عند باقي التيم
+
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 MODEL_PATH = PROJECT_ROOT / "models" / "diabetes_model.joblib"
 
-# تحميل الموديل مرة واحدة بس وقت استدعاء الملف عشان السرعة
+
 try:
     _model = joblib.load(MODEL_PATH)
 except Exception as e:
@@ -44,7 +44,7 @@ def predict_diabetes_risk(glucose: float, blood_pressure: float, bmi: float, age
         str: A JSON-formatted string containing risk category, probability,
              inputs used, and an educational disclaimer (or an error message).
     """
-    # 1. التأكد إن الموديل اتحمل بنجاح
+
     if _model is None:
         return json.dumps({
             "status": "error",
@@ -52,7 +52,7 @@ def predict_diabetes_risk(glucose: float, blood_pressure: float, bmi: float, age
             "message": f"Failed to load ML model: {_load_error}"
         }, indent=2)
 
-    # 2. التحقق من إن المدخلات أرقام فعلاً (Input Type Validation)
+
     raw_inputs = {
         "Glucose": glucose,
         "BloodPressure": blood_pressure,
@@ -77,7 +77,7 @@ def predict_diabetes_risk(glucose: float, blood_pressure: float, bmi: float, age
                 "message": f"'{key}' must be a numeric value, got '{value}'."
             }, indent=2)
 
-    # 3. التحقق من المنطقية الطبية للأرقام (Range Validation)
+
     valid_ranges = {
         "Glucose": (40, 400),
         "BloodPressure": (30, 200),
@@ -94,7 +94,7 @@ def predict_diabetes_risk(glucose: float, blood_pressure: float, bmi: float, age
                 "message": f"'{key}' value ({val}) is out of realistic range ({min_val} to {max_val})."
             }, indent=2)
 
-    # 4. تنفيذ التوقع وترجيع النتيجة كـ JSON منظم
+
     try:
         input_df = pd.DataFrame([parsed_inputs])
         prob = float(_model.predict_proba(input_df)[0][1])
@@ -126,6 +126,13 @@ def diabetes_prediction_tool(
 ) -> str:
     """
     Estimate diabetes-related risk using the existing ML model.
+
+    IMPORTANT:
+    - All four inputs are mandatory.
+    - Every input must be explicitly provided by the user.
+    - NEVER assume, estimate, generate, or use default values.
+    - If any measurement is missing, do not call this tool.
+    - Ask the user to provide the missing measurement first.
 
     Required inputs:
     - glucose: Plasma glucose in mg/dL.

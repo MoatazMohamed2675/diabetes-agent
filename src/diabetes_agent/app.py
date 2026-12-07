@@ -52,8 +52,6 @@ st.markdown(
     """
     <style>
 
-    /* Main application */
-
     .stApp {
         background-color: #ffffff;
     }
@@ -63,8 +61,6 @@ st.markdown(
         padding-top: 2rem;
         padding-bottom: 3rem;
     }
-
-    /* Header */
 
     .app-title {
         font-size: 32px;
@@ -78,8 +74,6 @@ st.markdown(
         font-size: 15px;
         margin-bottom: 25px;
     }
-
-    /* Sidebar */
 
     [data-testid="stSidebar"] {
         background-color: #111827;
@@ -110,8 +104,6 @@ st.markdown(
         color: white;
     }
 
-    /* Chat messages */
-
     [data-testid="stChatMessage"] {
         border-radius: 14px;
         padding: 15px;
@@ -130,8 +122,6 @@ st.markdown(
         background-color: #f3f4f6;
     }
 
-    /* Chat input */
-
     [data-testid="stChatInput"] {
         background-color: #ffffff;
     }
@@ -142,14 +132,10 @@ st.markdown(
         border-radius: 12px;
     }
 
-    /* Buttons */
-
     .stButton > button {
         border-radius: 8px;
         font-weight: 600;
     }
-
-    /* Metrics */
 
     [data-testid="stMetric"] {
         background-color: #f8fafc;
@@ -158,14 +144,10 @@ st.markdown(
         padding: 14px;
     }
 
-    /* Expanders */
-
     [data-testid="stExpander"] {
         border: 1px solid #e5e7eb;
         border-radius: 10px;
     }
-
-    /* Risk result */
 
     .risk-title {
         color: #64748b;
@@ -182,8 +164,6 @@ st.markdown(
         margin-bottom: 15px;
     }
 
-    /* Section headings */
-
     .section-heading {
         color: #172033;
         font-size: 19px;
@@ -191,8 +171,6 @@ st.markdown(
         margin-top: 15px;
         margin-bottom: 10px;
     }
-
-    /* RAG */
 
     .rag-source {
         color: #475569;
@@ -228,6 +206,9 @@ if "messages" not in st.session_state:
         }
     ]
 
+if "iteration_count" not in st.session_state:
+    st.session_state.iteration_count = 0
+
 
 # =========================================================
 # HELPER: PARSE TOOL RESULTS
@@ -255,7 +236,6 @@ def parse_tool_result(raw_result):
 # HELPER: GET INPUT VALUE
 # =========================================================
 
-
 def get_input_value(inputs, possible_names):
     """Find a measurement regardless of key naming format."""
 
@@ -277,7 +257,6 @@ def get_input_value(inputs, possible_names):
             return normalized[key]
 
     return None
-
 
 
 # =========================================================
@@ -311,14 +290,8 @@ def display_tool_results(tool_results):
             unsafe_allow_html=True,
         )
 
-        risk_category = result.get(
-            "risk_category",
-            "Unknown"
-        )
-
-        probability = result.get(
-            "risk_probability_percent"
-        )
+        risk_category = result.get("risk_category", "Unknown")
+        probability = result.get("risk_probability_percent")
 
         col1, col2 = st.columns(2)
 
@@ -360,25 +333,15 @@ def display_tool_results(tool_results):
         if inputs:
             st.markdown("**Measurements used**")
 
-            glucose = get_input_value(
-                inputs,
-                ["glucose"],
-            )
+            glucose = get_input_value(inputs, ["glucose"])
 
             blood_pressure = get_input_value(
                 inputs,
                 ["blood_pressure", "blood pressure", "bp"],
-)
-
-            bmi = get_input_value(
-                inputs,
-                ["bmi"],
             )
 
-            age = get_input_value(
-                inputs,
-                ["age"],
-            )
+            bmi = get_input_value(inputs, ["bmi"])
+            age = get_input_value(inputs, ["age"])
 
             col1, col2, col3, col4 = st.columns(4)
 
@@ -410,7 +373,6 @@ def display_tool_results(tool_results):
 
         if disclaimer:
             st.caption(f"ℹ️ {disclaimer}")
-
         else:
             st.caption(
                 "This prediction is an estimate, not a medical diagnosis. "
@@ -481,7 +443,6 @@ def display_graph_tool_results(tool_results):
                 else:
                     st.write(graph_item)
 
-            # Important cautions
             cautions = result.get("important_cautions", [])
 
             if cautions:
@@ -493,7 +454,6 @@ def display_graph_tool_results(tool_results):
                 else:
                     st.write(cautions)
 
-            # Notes
             note = result.get("note")
 
             if note:
@@ -504,13 +464,11 @@ def display_graph_tool_results(tool_results):
             if relation_note:
                 st.info(f"Relationship note: {relation_note}")
 
-            # Scope note
             scope_note = result.get("scope_note")
 
             if scope_note:
                 st.caption(f"Scope: {scope_note}")
 
-            # References
             ref = result.get("ref")
 
             if ref:
@@ -551,7 +509,6 @@ def display_graph_tool_results(tool_results):
 # =========================================================
 # DISPLAY RAG TOOL RESULTS
 # =========================================================
-
 
 def display_rag_tool_results(tool_results):
     """Display retrieved RAG passages and their sources."""
@@ -686,6 +643,8 @@ with st.sidebar:
             }
         ]
 
+        st.session_state.iteration_count = 0
+
         st.rerun()
 
     st.divider()
@@ -740,6 +699,18 @@ with st.sidebar:
 
     st.divider()
 
+    st.markdown("### 🔢 Agent Actions")
+
+    st.progress(
+        min(st.session_state.iteration_count / 5, 1.0)
+    )
+
+    st.caption(
+        f"Actions used: {st.session_state.iteration_count}/5"
+    )
+
+    st.divider()
+
     st.caption(
         "Educational purposes only. "
         "Not a replacement for professional medical advice."
@@ -780,20 +751,14 @@ for message in st.session_state.messages:
             message.get("content", "")
         )
 
-        # Display tool results for assistant messages
         if role == "assistant":
 
-            tool_results = message.get(
-                "tool_results",
-                [],
-            )
+            tool_results = message.get("tool_results", [])
 
             if tool_results:
-
                 display_tool_results(tool_results)
 
                 # display_graph_tool_results(tool_results)
-
                 # display_rag_tool_results(tool_results)
 
 
@@ -812,7 +777,7 @@ user_message = st.chat_input(
 
 if user_message:
 
-    # Preserve the conversation before adding the new message.
+    
     conversation_history = [
         {
             "role": message["role"],
@@ -834,9 +799,15 @@ if user_message:
 
         try:
 
+            logger.info(
+                "STREAMLIT COUNTER BEFORE AGENT: %s",
+                st.session_state.iteration_count,
+            )
+
             response = run_agent(
                 user_input=user_message,
                 conversation_history=conversation_history,
+                initial_iteration_count=st.session_state.iteration_count,
             )
 
             answer = response.get(
@@ -854,11 +825,31 @@ if user_message:
                 [],
             )
 
+            # Receive updated counter from agent.
+            st.session_state.iteration_count = response.get(
+                "iteration_count",
+                st.session_state.iteration_count,
+            )
+
+            logger.info(
+                "AGENT COUNTER RETURNED: %s",
+                st.session_state.iteration_count,
+            )
+
             if response.get("error"):
                 logger.error(
                     "Agent returned an error: %s",
                     response["error"],
                 )
+
+            
+            if st.session_state.iteration_count >= 5:
+
+                logger.info(
+                    "ACTION LIMIT REACHED. RESETTING COUNTER FOR NEXT REQUEST."
+                )
+
+                st.session_state.iteration_count = 0
 
         except Exception as exc:
 
@@ -872,14 +863,14 @@ if user_message:
             tools_used = []
             tool_results = []
 
-    # Store assistant response and tool results.
-    st.session_state.messages.append(
-        {
-            "role": "assistant",
-            "content": answer,
-            "tools_used": tools_used,
-            "tool_results": tool_results,
-        }
-    )
+        
+        st.session_state.messages.append(
+            {
+                "role": "assistant",
+                "content": answer,
+                "tools_used": tools_used,
+                "tool_results": tool_results,
+            }
+        )
 
     st.rerun()

@@ -30,9 +30,7 @@ QUERIES = {
         WHERE toLower(t.name) CONTAINS toLower($name)
         RETURN DISTINCT i.name AS intervention, i.detail AS detail, i.evidence AS evidence,
                i.note AS note, i.ref AS ref, t.name AS target""",
-    # Works for a condition and also for the condition it progresses to:
-    # asking about Prediabetes returns the glucose markers that indicate it
-    # plus the factors that raise the risk of progressing to Type 2 Diabetes.
+   
     "risk_factors_of": """
         MATCH (c:Entity) WHERE toLower(c.name) CONTAINS toLower($name)
         MATCH (r:RiskFactor)-[rel:RISK_FACTOR_FOR|INDICATES]->(t:Entity)
@@ -52,7 +50,7 @@ QUERIES = {
         RETURN x.name AS entity, type(r) AS relation, y.name AS other, x.note AS note, y.note AS other_note""",
 }
 
-# Population cautions that must accompany any list of interventions.
+
 CAUTION_QUERY = """
     MATCH (c:Caution)-[:APPLIES_TO]->(:Entity {name: 'Prediabetes'})
     RETURN c.name AS caution, c.note AS note"""
@@ -113,7 +111,7 @@ def query_diabetes_graph(query_type: str, name: str) -> str:
     if not rows:
         result["scope_note"] = SCOPE_NOTE
     elif query_type == "interventions_for":
-        # Never list interventions without the population cautions (best effort).
+       
         try:
             result["important_cautions"] = _run(CAUTION_QUERY)
         except Exception:

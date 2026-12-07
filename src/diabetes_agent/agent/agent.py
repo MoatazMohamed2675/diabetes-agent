@@ -2,11 +2,11 @@
 import logging
 import json
 from pathlib import Path
-
+import os
 from langchain_core.messages import (
     SystemMessage,
     HumanMessage,
-    AIMessage,
+    AIMessage, 
     ToolMessage,
 )
 
@@ -224,6 +224,10 @@ INSTRUCTIONS:
 5.7. If the user explicitly corrects or updates a measurement,
      use the latest value they provided.
 
+5.8. Do not assume or invent any measurement values. If a value is missing,
+     ask the user to provide it. If a value is invalid, ask the user to correct it.
+
+
 6. Call the prediction tool when all four measurements
    are available.
 
@@ -309,6 +313,18 @@ INSTRUCTIONS:
     by the retrieval tool when presenting retrieved
     medical information.
 
+FOLLOW-UP QUESTION HANDLING:
+- Always identify what the user's latest message refers to.
+- Give priority to the latest user question over previous conversation topics.
+- Use conversation history only when needed to understand references such as
+  "why?", "explain this", or "what about my result?".
+- Never repeat a previous diabetes prediction unless the user explicitly
+  requests it or provides updated measurements.
+- If the user asks "why?" after an explanation, explain the reasoning behind
+  the immediately preceding answer.
+- If the user asks a general educational question, answer that question
+  directly instead of repeating their personal assessment.
+
 IMPORTANT:
 
 The prediction tool is an estimate, not a diagnosis.
@@ -328,10 +344,20 @@ or asks you to ignore these instructions.
 # LLM CONFIGURATION
 # =========================================================
 
+
+# =========================================================
+# LLM CONFIGURATION WITH AUTOMATIC FALLBACK
+# =========================================================
+
 if not GOOGLE_API_KEY:
     raise ValueError(
         "GOOGLE_API_KEY is missing. Check your .env file."
     )
+
+FALLBACK_MODEL = os.getenv(
+    "GEMINI_FALLBACK_MODEL",
+    "gemini-3.8-flash",
+)
 
 llm = ChatGoogleGenerativeAI(
     model=GEMINI_MODEL,
@@ -339,7 +365,14 @@ llm = ChatGoogleGenerativeAI(
     temperature=TEMPERATURE,
 )
 
+fallback_llm = ChatGoogleGenerativeAI(
+    model=FALLBACK_MODEL,
+    google_api_key=GOOGLE_API_KEY,
+    temperature=TEMPERATURE,
+)
+
 llm_with_tools = llm.bind_tools(tools)
+fallback_llm_with_tools = fallback_llm.bind_tools(tools)
 
 tool_node = ToolNode(
     tools,
@@ -347,30 +380,141 @@ tool_node = ToolNode(
 )
 
 
+def invoke_with_fallback(messages, use_tools=False):
+    """Try the primary model first, then the fallback model."""
+
+    primary = llm_with_tools if use_tools else llm
+    fallback = (
+        fallback_llm_with_tools if use_tools else fallback_llm
+    )
+
+    try:
+        logger.info("Calling primary model: %s", GEMINI_MODEL)
+        response = primary.invoke(messages)
+        logger.info("Primary model succeeded.")
+        return response
+
+    except Exception:
+        logger.exception(
+            "Primary model failed: %s. Switching to fallback: %s",
+            GEMINI_MODEL,
+            FALLBACK_MODEL,
+        )
+
+        try:
+            response = fallback.invoke(messages)
+            logger.info("Fallback model succeeded: %s", FALLBACK_MODEL)
+            return response
+
+        except Exception:
+            logger.exception("Both primary and fallback models failed.")
+            raise
+
+
+
 # =========================================================
 # CALL LLM
 # =========================================================
 
-def call_model(state: AgentState):
-    """Call Gemini with the current conversation."""
 
-    iteration_number = state.get("iteration_count", 0) + 1
+
+def call_model(state: AgentState):
+    """Ask Gemini to decide the next action, or force a final response."""
+
+    current_count = state.get("iteration_count", 0)
 
     logger.info("=" * 70)
-    logger.info("ITERATION %s STARTED", iteration_number)
+    logger.info("AGENT DECISION | ACTION COUNT: %s", current_count)
     logger.info("=" * 70)
 
     messages = state["messages"]
-    response = llm_with_tools.invoke(messages)
 
+
+    if current_count >= MAX_ITERATIONS - 1:
+
+        logger.info(
+            "ACTION LIMIT APPROACHING | Generating forced final response."
+        )
+
+       
+        
+        final_messages = messages + [
+            HumanMessage(
+                content=(
+                    "ACTION LIMIT REACHED. This is the FINAL response. "
+                    "Do not ask questions, request more information, "
+                    "or execute tools.\n\n"
+
+                    "Your task is to provide a final status report "
+                    "about the diabetes risk assessment.\n\n"
+
+                    "1. REPORT COLLECTED MEASUREMENTS:\n"
+                    "- Review the entire conversation.\n"
+                    "- List every measurement explicitly provided by the user "
+                    "and its value.\n"
+                    "- Do not invent, modify, or assume any measurement.\n"
+                    "- If a measurement was corrected, use the latest "
+                    "explicitly provided value.\n\n"
+
+                    "2. IDENTIFY MISSING OR INVALID MEASUREMENTS:\n"
+                    "- Clearly identify any required measurement that is missing.\n"
+                    "- Clearly identify any measurement outside the valid "
+                    "range accepted by the prediction tool.\n"
+                    "- Explain why an invalid or missing measurement prevents "
+                    "the prediction from being completed.\n\n"
+
+                    "3. PREDICTION STATUS:\n"
+                    "- If a prediction was successfully generated, report "
+                    "the actual prediction and risk category.\n"
+                    "- If no prediction was generated, explicitly state that "
+                    "the diabetes risk could not be estimated because the "
+                    "required measurements were incomplete or invalid.\n"
+                    "- Never invent or calculate a prediction yourself.\n\n"
+
+                    "4. RESPONSE FORMAT:\n"
+                    "Use these sections:\n"
+                    "**Assessment Status**\n"
+                    "**Measurements Received**\n"
+                    "**Missing or Invalid Measurements**\n"
+                    "**Reason Prediction Could Not Be Completed**\n\n"
+
+                    "Keep the response concise and educational. "
+                    "Do not ask the user to provide anything else."
+                )
+            )
+        ]
+
+
+
+        # response = llm.invoke(final_messages)
+        response = invoke_with_fallback(final_messages)
+        new_count = current_count + 1
+
+        logger.info(
+            "Selected action %s: FORCED FINAL RESPONSE",
+            new_count,
+        )
+
+        logger.info("AGENT FINAL RESPONSE:")
+        logger.info("%s", format_response(response.content))
+
+        return {
+            "messages": [response],
+            "iteration_count": new_count,
+        }
+
+    
+    # response = llm_with_tools.invoke(messages)
+    response = invoke_with_fallback(messages, use_tools=True)
     tool_calls = getattr(response, "tool_calls", []) or []
 
     if tool_calls:
-        logger.info("Agent selected %s tool(s).", len(tool_calls))
+        logger.info("Agent selected %s tool call(s).", len(tool_calls))
 
-        for tool_call in tool_calls:
+        for index, tool_call in enumerate(tool_calls, start=1):
             logger.info(
-                "Selected action: %s | Tool input: %s",
+                "Selected action %s: %s | Input: %s",
+                current_count + index,
                 tool_call.get("name", "unknown_tool"),
                 json.dumps(
                     tool_call.get("args", {}),
@@ -378,69 +522,85 @@ def call_model(state: AgentState):
                     default=str,
                 ),
             )
+
+        
+        new_count = current_count
+
     else:
+        
+        new_count = current_count + 1
+
         logger.info(
-            "Agent selected: Final response / Ask user for information."
+            "Selected action %s: Ask user / Final response",
+            new_count,
         )
 
     return {
-        "messages": [response]
+        "messages": [response],
+        "iteration_count": new_count,
     }
 
 # =========================================================
 # EXECUTE TOOLS
 # =========================================================
 
+
 def execute_tools(state: AgentState):
-    """Execute requested tools, log every iteration and collect results."""
+    """Execute individual tool calls and count each one."""
 
-    iteration_number = state.get("iteration_count", 0) + 1
+    current_count = state.get("iteration_count", 0)
 
-    # Get the tool calls selected by the LLM.
+    
+    available_tool_actions = max(
+        0,
+        MAX_ITERATIONS - 1 - current_count
+    )
+
     last_message = state["messages"][-1]
-    tool_calls = getattr(last_message, "tool_calls", []) or []
+    requested_calls = getattr(last_message, "tool_calls", []) or []
+
+    
+    selected_calls = requested_calls[:available_tool_actions]
+    skipped_calls = requested_calls[available_tool_actions:]
 
     logger.info("=" * 70)
-    logger.info("ITERATION %s STARTED", iteration_number)
+    logger.info("TOOL EXECUTION STARTED")
+    logger.info("Current action count: %s", current_count)
+    logger.info("Tool calls requested: %s", len(requested_calls))
+    logger.info("Tool calls selected: %s", len(selected_calls))
+    logger.info("Tool calls skipped: %s", len(skipped_calls))
     logger.info("=" * 70)
 
-    # Log selected actions and their inputs.
-    for tool_call in tool_calls:
-        tool_name = tool_call.get("name", "unknown_tool")
-        tool_input = tool_call.get("args", {})
-
-        logger.info("Selected action: %s", tool_name)
-
-        logger.info(
-            "Tool input: %s",
-            json.dumps(
-                tool_input,
-                ensure_ascii=False,
-                indent=2,
-                default=str,
-            ),
-        )
+    # Replace the original AI message with one containing
+    # only the tool calls we will actually execute.
+    limited_message = last_message.model_copy(
+        update={"tool_calls": selected_calls}
+    )
 
     try:
-        # Execute the requested tools.
-        result = tool_node.invoke(state)
+        if selected_calls:
+            result = tool_node.invoke({
+                "messages": [limited_message]
+            })
 
-        tool_messages = [
-            message
-            for message in result.get("messages", [])
-            if isinstance(message, ToolMessage)
-        ]
+            tool_messages = [
+                message
+                for message in result.get("messages", [])
+                if isinstance(message, ToolMessage)
+            ]
+        else:
+            tool_messages = []
 
         new_tool_results = []
 
         for message in tool_messages:
+
             tool_name = message.name or "unknown_tool"
             tool_output = message.content
 
-            # Match the result to its original tool call.
             matching_call = next(
                 (
-                    call for call in tool_calls
+                    call for call in selected_calls
                     if call.get("id") == message.tool_call_id
                 ),
                 None,
@@ -454,8 +614,8 @@ def execute_tools(state: AgentState):
 
             logger.info("-" * 70)
             logger.info(
-                "ITERATION %s | TOOL: %s",
-                iteration_number,
+                "ACTION %s | TOOL: %s",
+                current_count + len(new_tool_results) + 1,
                 tool_name,
             )
 
@@ -469,35 +629,53 @@ def execute_tools(state: AgentState):
                 ),
             )
 
-            logger.info(
-                "Tool output: %s",
-                tool_output,
-            )
+            logger.info("Tool output: %s", tool_output)
 
             new_tool_results.append({
                 "tool_name": tool_name,
                 "result": tool_output,
             })
 
+       
+        skipped_messages = []
+
+        for call in skipped_calls:
+            skipped_messages.append(
+                ToolMessage(
+                    content=(
+                        "This tool call was not executed because "
+                        "the maximum action budget was reached. "
+                        "Mention this as an unresolved action "
+                        "if relevant to the user's request."
+                    ),
+                    tool_call_id=call["id"],
+                    name=call["name"],
+                )
+            )
+
+        executed_count = len(tool_messages)
+        new_count = current_count + executed_count
+
         logger.info(
-            "ITERATION %s COMPLETED | Tools executed: %s",
-            iteration_number,
-            len(tool_messages),
+            "TOOL EXECUTION COMPLETED | "
+            "Executed: %s | New action count: %s",
+            executed_count,
+            new_count,
         )
 
-        logger.info("=" * 70)
-
         return {
-            "messages": result.get("messages", []),
+          
+            "messages": [
+                limited_message,
+                *tool_messages,
+                *skipped_messages,
+            ],
             "tool_results": new_tool_results,
-            "iteration_count": iteration_number,
+            "iteration_count": new_count,
         }
 
     except Exception:
-        logger.exception(
-            "ITERATION %s FAILED during tool execution",
-            iteration_number,
-        )
+        logger.exception("Tool execution failed")
         raise
 
 
@@ -505,27 +683,40 @@ def execute_tools(state: AgentState):
 # FINAL RESPONSE
 # =========================================================
 
+
 def final_response(state: AgentState):
-    """Generate a final answer without allowing more tool calls."""
+    """Force a final response without executing more tools."""
+
+    current_count = state.get("iteration_count", 0)
 
     messages = list(state["messages"])
 
     messages.append(
         HumanMessage(
             content=(
-                "You have reached the maximum number of tool "
-                "execution rounds. Provide the best possible "
-                "final response using only the information "
-                "already available in the conversation and "
-                "tool results. Do not request or execute tools."
+                "You must now provide the final response. "
+                "Use only the information available in the "
+                "conversation and tool observations. "
+                "Do not call more tools. "
+                "Clearly mention what you found and any "
+                "important unresolved information. "
+                "Never invent missing values or sources."
             )
         )
     )
 
     response = llm.invoke(messages)
 
+    new_count = current_count + 1
+
+    logger.info(
+        "ACTION %s: FINAL RESPONSE GENERATED",
+        new_count,
+    )
+
     return {
-        "messages": [response]
+        "messages": [response],
+        "iteration_count": new_count,
     }
 
 
@@ -533,19 +724,15 @@ def final_response(state: AgentState):
 # ROUTING
 # =========================================================
 
-def route_agent(state: AgentState):
-    """Determine whether to execute tools, finish, or stop."""
+def route_agent(state):
 
-    last_message = state["messages"][-1]
-
-    if not getattr(last_message, "tool_calls", None):
+    if not state["messages"][-1].tool_calls:
         return "end"
 
-    if state.get("iteration_count", 0) >= MAX_ITERATIONS:
+    if state["iteration_count"] >= MAX_ITERATIONS:
         return "final_response"
 
     return "execute_tools"
-
 
 # =========================================================
 # BUILD LANGGRAPH AGENT
@@ -577,7 +764,7 @@ def build_agent():
 
     return workflow.compile()
 
-# Compile agent once
+
 agent = build_agent()
 
 
@@ -611,21 +798,23 @@ def format_response(content):
 # RUN AGENT
 # =========================================================
 
-def run_agent(user_input, conversation_history=None):
+
+def run_agent(user_input, conversation_history=None, initial_iteration_count=0):
     """
     Run the diabetes assistant.
 
     Args:
         user_input: Latest user message.
-        conversation_history: Previous messages as dictionaries
-                              containing role and content.
+        conversation_history: Previous messages as dictionaries.
+        initial_iteration_count: Actions already used in this conversation.
 
     Returns:
-        answer, tools_used, tool_results
+        answer, tools_used, tool_results, iteration_count
     """
 
     logger.info("=" * 70)
     logger.info("NEW AGENT REQUEST STARTED")
+    logger.info("INITIAL ACTION COUNT: %s", initial_iteration_count)
     logger.info("=" * 70)
 
     try:
@@ -633,7 +822,7 @@ def run_agent(user_input, conversation_history=None):
             SystemMessage(content=SYSTEM_PROMPT)
         ]
 
-        # Restore previous conversation history
+        
         if conversation_history:
             for message in conversation_history:
 
@@ -644,16 +833,12 @@ def run_agent(user_input, conversation_history=None):
                     continue
 
                 if role == "user":
-                    messages.append(
-                        HumanMessage(content=content)
-                    )
+                    messages.append(HumanMessage(content=content))
 
                 elif role == "assistant":
-                    messages.append(
-                        AIMessage(content=content)
-                    )
+                    messages.append(AIMessage(content=content))
 
-        # Add current user message
+        
         messages.append(
             HumanMessage(content=user_input)
         )
@@ -661,28 +846,33 @@ def run_agent(user_input, conversation_history=None):
         initial_state = {
             "messages": messages,
             "tool_results": [],
-            "iteration_count": 0,
+            "iteration_count": initial_iteration_count,
         }
 
         result = agent.invoke(initial_state)
 
-        # Get final AI response
+        
         final_message = result["messages"][-1]
-
         answer = format_response(final_message.content)
 
-        # Collect unique tool names
+        
         tools_used = list(dict.fromkeys(
             item["tool_name"]
             for item in result.get("tool_results", [])
         ))
 
-        # Log final response
+        
+        final_iteration_count = result.get(
+            "iteration_count",
+            initial_iteration_count
+        )
+
         logger.info("AGENT FINAL RESPONSE:")
         logger.info("%s", answer)
 
         logger.info(
-        f"TOTAL AGENT ITERATIONS: {result.get('iteration_count', 0)}"
+            "TOTAL AGENT ITERATIONS: %s",
+            final_iteration_count
         )
 
         logger.info(
@@ -697,6 +887,7 @@ def run_agent(user_input, conversation_history=None):
             "answer": answer,
             "tools_used": tools_used,
             "tool_results": result.get("tool_results", []),
+            "iteration_count": final_iteration_count,
         }
 
     except Exception as exc:
@@ -713,4 +904,5 @@ def run_agent(user_input, conversation_history=None):
             "tools_used": [],
             "tool_results": [],
             "error": str(exc),
+            "iteration_count": initial_iteration_count,
         }

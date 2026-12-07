@@ -13,5 +13,6 @@ class AgentState(TypedDict):
     # Structured results returned by tools
     tool_results: Annotated[list[dict[str, Any]], operator.add]
 
-    # Number of tool-execution rounds
+    # Number of individual agent actions
+    # Tool call = 1, asking user = 1, final response = 1
     iteration_count: int
